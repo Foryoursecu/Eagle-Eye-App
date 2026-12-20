@@ -4426,5 +4426,61 @@ function init(){
 
 init();
 </script>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, doc, setDoc, onSnapshot, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDIqipm1xZdDeBwVxBBrUyOVKzqZlGFQvE",
+    authDomain: "eagleeye-sync.firebaseapp.com",
+    projectId: "eagleeye-sync",
+    storageBucket: "eagleeye-sync.firebasestorage.app",
+    messagingSenderId: "119341184039",
+    appId: "1:119341184039:web:32af4e2a5c0f6e05b98a02"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // تفعيل العمل بدون إنترنت (Offline)
+  enableIndexedDbPersistence(db).catch(() => {});
+
+  const dataRef = doc(db, "eagleeye", "mainData");
+
+  // دالة رفع كل بيانات localStorage الحالية إلى Firebase
+  window.pushToCloud = async function() {
+    if (!auth.currentUser) return;
+    const allData = { ...localStorage };
+    await setDoc(dataRef, {
+      payload: JSON.stringify(allData),
+      updatedAt: Date.now()
+    });
+  };
+
+  // مراقبة التغييرات لحظياً من الجهاز الآخر
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      onSnapshot(dataRef, (snapshot) => {
+        if (snapshot.exists()) {
+          const cloudData = JSON.parse(snapshot.data().payload);
+          Object.keys(cloudData).forEach((key) => {
+            localStorage.setItem(key, cloudData[key]);
+          });
+        }
+      });
+    } else {
+      // تسجيل الدخول لأول مرة فقط
+      const email = prompt("أدخل بريدك الإلكتروني لمزامنة EagleEye:");
+      const pass = prompt("أدخل كلمة المرور:");
+      if (email && pass) {
+        signInWithEmailAndPassword(auth, email, pass)
+          .catch(err => alert("خطأ في تسجيل الدخول: " + err.message));
+      }
+    }
+    setInterval(() => window.pushToCloud?.(), 10000);
+  });
+  </script>
 </body>
 </html>
