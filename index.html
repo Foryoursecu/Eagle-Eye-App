@@ -4428,7 +4428,7 @@ init();
 </script>
   <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import { getFirestore, doc, setDoc, onSnapshot, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -4442,6 +4442,7 @@ init();
 
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
+      setPersistence(auth, browserSessionPersistence);
   const db = getFirestore(app);
 
   // تفعيل العمل بدون إنترنت (Offline)
@@ -4462,14 +4463,25 @@ init();
   // مراقبة التغييرات لحظياً من الجهاز الآخر
   onAuthStateChanged(auth, (user) => {
     if (user) {
-      onSnapshot(dataRef, (snapshot) => {
+            onSnapshot(dataRef, (snapshot) => {
         if (snapshot.exists()) {
-          const cloudData = JSON.parse(snapshot.data().payload);
+          const payload = snapshot.data().payload;
+          if (!payload) return;
+          const cloudData = JSON.parse(payload);
+          let changed = false;
           Object.keys(cloudData).forEach((key) => {
-            localStorage.setItem(key, cloudData[key]);
+            if (localStorage.getItem(key) !== cloudData[key]) {
+              localStorage.setItem(key, cloudData[key]);
+              changed = true;
+            }
           });
+          // لو نزلت بيانات جديدة من السحابة، اعمل تحديث تلقائي للشاشة فوراً
+          if (changed) {
+            location.reload();
+          }
         }
       });
+
     } else {
       // تسجيل الدخول لأول مرة فقط
       const email = prompt("أدخل بريدك الإلكتروني لمزامنة EagleEye:");
