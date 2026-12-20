@@ -406,7 +406,7 @@ tbody tr.low:hover{background:#fee2e2}
     <div class="topbar-right">
       <span id="clock"></span>
     </div>
-    <button class="topbar-exit no-print" type="button" onclick="exitSmartAccounts()" title="العودة إلى واجهة الدخول">خروج</button>
+<button class="topbar-exit no-print" type="button" onclick="window.logoutCloud()" title="العودة إلى واجهة الدخول">خروج</button>
   </header>
   <div class="content" id="content"></div>
 </div>
@@ -4428,7 +4428,7 @@ init();
 </script>
   <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, setPersistence, browserSessionPersistence, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import { getFirestore, doc, setDoc, onSnapshot, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -4461,7 +4461,11 @@ init();
   };
 
   // مراقبة التغييرات لحظياً من الجهاز الآخر
-  onAuthStateChanged(auth, (user) => {
+   window.logoutCloud = async function() {
+    await signOut(auth);
+    location.reload();
+  };
+    onAuthStateChanged(auth, (user) => {
     if (user) {
             onSnapshot(dataRef, (snapshot) => {
         if (snapshot.exists()) {
