@@ -4446,8 +4446,7 @@ init();
   const db = getFirestore(app);
 
   // تفعيل العمل بدون إنترنت (Offline)
-  enableIndexedDbPersistence(db).catch(() => {});
-
+  // enableIndexedDbPersistence(db).catch(() => {});
   const dataRef = doc(db, "eagleeye", "mainData");
 
   // دالة رفع كل بيانات localStorage الحالية إلى Firebase
@@ -4465,9 +4464,46 @@ init();
     await signOut(auth);
     location.reload();
   };
-    onAuthStateChanged(auth, (user) => {
+      // إنشاء شاشة تسجيل دخول إجبارية تغطي التطبيق بالكامل
+  function showLoginOverlay(errorMsg = "") {
+    let overlay = document.getElementById("fb-login-overlay");
+    if (!overlay) {
+      overlay = document.createElement("div");
+      overlay.id = "fb-login-overlay";
+      overlay.style.cssText = "position:fixed;inset:0;z-index:999999;background:#0f172a;display:flex;align-items:center;justify-content:center;padding:20px;font-family:sans-serif;direction:rtl;";
+      overlay.innerHTML = `
+        <div style="background:#1e293b;padding:24px;border-radius:12px;width:100%;max-width:340px;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+          <h2 style="margin:0 0 16px;text-align:center;font-size:20px;">تسجيل دخول EagleEye</h2>
+          <input id="fb-email" type="email" placeholder="البريد الإلكتروني" style="width:100%;padding:12px;margin-bottom:12px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;box-sizing:border-box;">
+          <input id="fb-pass" type="password" placeholder="كلمة المرور" style="width:100%;padding:12px;margin-bottom:12px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;box-sizing:border-box;">
+          <div id="fb-err" style="color:#f87171;font-size:13px;margin-bottom:10px;text-align:center;min-height:18px;"></div>
+          <button id="fb-login-btn" style="width:100%;padding:12px;border:none;border-radius:8px;background:#2563eb;color:#fff;font-size:16px;font-weight:bold;cursor:pointer;">دخول ومزامنة</button>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      document.getElementById("fb-login-btn").onclick = async () => {
+        const email = document.getElementById("fb-email").value.trim();
+        const pass = document.getElementById("fb-pass").value;
+        const errDiv = document.getElementById("fb-err");
+        if (!email || !pass) {
+          errDiv.textContent = "اكتب الإيميل وكلمة المرور أولاً";
+          return;
+        }
+        errDiv.textContent = "جاري الدخول...";
+        try {
+          await signInWithEmailAndPassword(auth, email, pass);
+        } catch (err) {
+          errDiv.textContent = "بيانات الدخول غير صحيحة";
+        }
+      };
+    }
+    if (errorMsg) document.getElementById("fb-err").textContent = errorMsg;
+  }
+  onAuthStateChanged(auth, (user) => {
+    const overlay = document.getElementById("fb-login-overlay");
     if (user) {
-            onSnapshot(dataRef, (snapshot) => {
+      if (overlay) overlay.remove(); // إخفاء شاشة القفل بعد الدخول الصحيح فقط
+      onSnapshot(dataRef, (snapshot) => {
         if (snapshot.exists()) {
           const payload = snapshot.data().payload;
           if (!payload) return;
@@ -4479,23 +4515,15 @@ init();
               changed = true;
             }
           });
-          // لو نزلت بيانات جديدة من السحابة، اعمل تحديث تلقائي للشاشة فوراً
           if (changed) {
             location.reload();
           }
         }
       });
-
+      setInterval(() => window.pushToCloud?.(), 10000);
     } else {
-      // تسجيل الدخول لأول مرة فقط
-      const email = prompt("أدخل بريدك الإلكتروني لمزامنة EagleEye:");
-      const pass = prompt("أدخل كلمة المرور:");
-      if (email && pass) {
-        signInWithEmailAndPassword(auth, email, pass)
-          .catch(err => alert("خطأ في تسجيل الدخول: " + err.message));
-      }
+      showLoginOverlay(); // إجبار المستخدم على تسجيل الدخول
     }
-    setInterval(() => window.pushToCloud?.(), 10000);
   });
   </script>
 </body>
