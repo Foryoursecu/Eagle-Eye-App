@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>EagleEye - نظام إدارة الحسابات والمبيعات</title>
 <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e40af">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
   <style>
 :root{
   --primary:#1e40af; --primary-d:#1e3a8a; --primary-l:#3b82f6;
@@ -5297,8 +5300,11 @@ function init(){
   // الاسم واللوجو الثابتان في كل الصفحات
   $$('[data-appname]').forEach(e => { e.textContent = APPNAME; });
   $$('[data-ee-logo]').forEach(e => { e.src = EAGLE_LOGO; });
-  const fav = document.querySelector('link[rel="icon"]'); if(fav) fav.href = EAGLE_LOGO;
-  const ati = document.querySelector('link[rel="apple-touch-icon"]'); if(ati) ati.href = EAGLE_LOGO;
+  // تسجيل Service Worker لتثبيت البرنامج والعمل أوفلاين (على المتصفح فقط)
+  if('serviceWorker' in navigator && !window.Capacitor &&
+     (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
 }
 
 init();

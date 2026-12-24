@@ -1,0 +1,46 @@
+{
+  "name": "eagleeye-desktop",
+  "version": "1.0.0",
+  "description": "EagleEye - نظام إدارة الحسابات والمبيعات (نسخة سطح المكتب)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.eagleeye.desktop",
+    "productName": "EagleEye",
+    "files": [
+      "main.js",
+      "www/**/*"
+    ],
+    "win": {
+      "icon": "www/icons/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "EagleEye-Setup.exe"
+    },
+    "portable": {
+      "artifactName": "EagleEye-Portable.exe"
+    },
+    "directories": {
+      "output": "dist"
+    }
+  }
+}

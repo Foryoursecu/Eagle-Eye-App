@@ -1,0 +1,157 @@
+name: Build EagleEye Apps (APK & EXE)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - manifest.json
+      - sw.js
+      - icons/**
+      - capacitor.config.json
+      - desktop/**
+      - .github/workflows/build-apps.yml
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Build Android APK (Capacitor)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Prepare web assets
+        run: |
+          mkdir -p www/icons
+          cp index.html manifest.json sw.js www/
+          cp icons/*.png www/icons/
+
+      - name: Install Capacitor and add Android platform
+        run: |
+          npm init -y
+          npm install --no-audit --no-fund @capacitor/core@^6.2.0 @capacitor/cli@^6.2.0 @capacitor/android@^6.2.0
+          npx cap add android
+          npx cap sync android
+
+      - name: Set EagleEye launcher icons
+        run: |
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --break-system-packages -q pillow
+          python3 -c "
+          import os
+          from PIL import Image
+          src = Image.open('icons/icon-512.png').convert('RGBA')
+          fg = Image.open('icons/icon-maskable-512.png').convert('RGBA')
+          sizes = {
+            'mipmap-mdpi': 48,
+            'mipmap-hdpi': 72,
+            'mipmap-xhdpi': 96,
+            'mipmap-xxhdpi': 144,
+            'mipmap-xxxhdpi': 192
+          }
+          for folder, sz in sizes.items():
+            d = os.path.join('android/app/src/main/res', folder)
+            os.makedirs(d, exist_ok=True)
+            src.resize((sz, sz), Image.Resampling.LANCZOS).save(os.path.join(d, 'ic_launcher.png'))
+            src.resize((sz, sz), Image.Resampling.LANCZOS).save(os.path.join(d, 'ic_launcher_round.png'))
+            fg.resize((sz, sz), Image.Resampling.LANCZOS).save(os.path.join(d, 'ic_launcher_foreground.png'))
+          "
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../EagleEye.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EagleEye-Android-APK
+          path: EagleEye.apk
+
+  build-windows:
+    name: Build Windows EXE (Electron)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Prepare web assets for desktop
+        shell: bash
+        run: |
+          mkdir -p desktop/www/icons
+          cp index.html manifest.json sw.js desktop/www/
+          cp icons/* desktop/www/icons/
+
+      - name: Install dependencies and build Windows EXE
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run build:win
+
+      - name: Upload EXE artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: EagleEye-Windows-EXE
+          path: |
+            desktop/dist/EagleEye-Setup.exe
+            desktop/dist/EagleEye-Portable.exe
+
+  publish-release:
+    name: Publish Latest Release
+    needs: [build-android, build-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: EagleEye-Android-APK
+          path: release-files
+
+      - name: Download Windows EXE
+        uses: actions/download-artifact@v4
+        with:
+          name: EagleEye-Windows-EXE
+          path: release-files
+
+      - name: List release files
+        run: ls -lh release-files
+
+      - name: Publish rolling latest release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: EagleEye (أحدث إصدار)
+          body: |
+            أحدث نسخة من برنامج **EagleEye - نظام إدارة الحسابات والمبيعات**:
+            - **Android:** `EagleEye.apk` (تثبيت مباشر على الموبايل)
+            - **Windows (مثبّت):** `EagleEye-Setup.exe`
+            - **Windows (محمول بدون تثبيت):** `EagleEye-Portable.exe`
+            - **المتصفح (Web/PWA):** https://foryoursecu.github.io/Eagle-Eye-App/
+          make_latest: 'true'
+          files: |
+            release-files/EagleEye.apk
+            release-files/EagleEye-Setup.exe
+            release-files/EagleEye-Portable.exe
