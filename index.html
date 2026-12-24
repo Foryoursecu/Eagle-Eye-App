@@ -347,20 +347,57 @@ tbody tr.low:hover{background:#fee2e2}
 .login-logo-mark img.ee-logo{width:92%;height:92%;margin:auto}
 .smart-logo-mark img.ee-logo{width:92%;height:92%;margin:auto}
 .topbar .smart-logo-mark,.brand .smart-logo-mark{background:#fff;border-color:#ffffff66;padding:2px;overflow:hidden}
+/* ============ RBAC USERS & PERMISSIONS ============ */
+.user-cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px;margin:12px 0 14px;max-height:190px;overflow-y:auto;padding:2px}
+.user-card{
+  border:2px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px 8px;cursor:pointer;
+  text-align:center;transition:all .15s;color:#1e293b;user-select:none
+}
+.user-card:hover{border-color:#93c5fd;background:#eff6ff}
+.user-card.selected{border-color:#1e40af;background:#dbeafe;box-shadow:0 4px 12px rgba(30,64,175,.18)}
+.user-card .uc-ico{font-size:22px;display:block;margin-bottom:3px}
+.user-card .uc-name{font-size:13px;font-weight:800;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-card .uc-role{font-size:10.5px;color:#64748b;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-card.manager .uc-role{color:#1e40af;font-weight:700}
+.login-pin-input{
+  width:100%;padding:12px 14px;border:2px solid #cbd5e1;border-radius:12px;font-size:18px;
+  text-align:center;letter-spacing:4px;font-weight:800;outline:none;background:#f8fafc;color:#0f172a;margin-bottom:8px;direction:ltr
+}
+.login-pin-input:focus{border-color:#2563eb;background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.login-err{color:#dc2626;font-size:12.5px;font-weight:700;min-height:18px;margin-bottom:8px}
+.login-hint{font-size:11px;color:#64748b;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:6px 8px;margin-bottom:10px;line-height:1.6}
+.login-cloud-link{margin-top:12px;background:none;border:0;color:#64748b;font-size:11.5px;cursor:pointer;text-decoration:underline}
+.login-cloud-link:hover{color:#1e40af}
+.perm-group{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#f8fafc}
+.perm-group h4{font-size:12.5px;color:var(--primary-d);margin-bottom:8px;font-weight:800}
+.perm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:6px 10px}
+.perm-item{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#334155;cursor:pointer;padding:4px 6px;border-radius:6px;user-select:none}
+.perm-item:hover{background:#eff6ff}
+.perm-item input{width:16px;height:16px;accent-color:var(--primary);cursor:pointer}
+.user-pill{
+  display:inline-flex;align-items:center;gap:5px;border:1px solid #bfdbfe;background:#eff6ff;
+  color:#1e40af;border-radius:8px;padding:5px 9px;font-size:11.5px;font-weight:700;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis
+}
+.user-pill.emp{border-color:#e2e8f0;background:#f8fafc;color:#334155}
+@media(max-width:520px){.user-pill{max-width:96px;font-size:10px;padding:4px 6px}}
 </style>
 </head>
 <body class="login-locked">
 
-<!-- شاشة الدخول - لا تتطلب اسم مستخدم أو كلمة مرور -->
-<section class="login-screen no-print" id="loginScreen" aria-label="واجهة الدخول إلى برنامج الحسابات الذكي">
+<!-- شاشة دخول المدير والموظفين -->
+<section class="login-screen no-print" id="loginScreen" aria-label="واجهة الدخول إلى برنامج EagleEye">
   <div class="login-panel">
     <div class="login-logo-mark"><img class="ee-logo" data-ee-logo alt="EagleEye"></div>
     <h1 class="login-heading" data-appname>EagleEye</h1>
-    <p class="login-subtitle">نظام متكامل لإدارة الحسابات والمبيعات<br>والمشتريات والمخزون والتقارير</p>
-    <div class="login-divider"></div>
-    <button class="login-enter" id="enterProgramButton" type="button" onclick="enterSmartAccounts()">
+    <p class="login-subtitle">اختر حسابك وأدخل الرقم السري (PIN) للدخول</p>
+    <div id="userLoginCards" class="user-cards-grid"></div>
+    <input id="loginPinInput" class="login-pin-input" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" onkeydown="if(event.key==='Enter'){event.preventDefault();submitUserLogin();}">
+    <div id="loginPinErr" class="login-err"></div>
+    <div id="loginDefaultHint" class="login-hint" hidden></div>
+    <button class="login-enter" id="enterProgramButton" type="button" onclick="submitUserLogin()">
       <span>دخول</span><span aria-hidden="true">←</span>
     </button>
+    <button class="login-cloud-link" type="button" onclick="window.logoutCloud && window.logoutCloud()">تبديل حساب السحابة (Firebase)</button>
     <div class="devcredit">برمجة وتطوير: <span class="dc-red"><b>مركز الخبراء للبرمجة</b> <a dir="ltr" style="display:inline-block" href="https://wa.me/201202343087" target="_blank" rel="noopener noreferrer">wa.me/201202343087</a></span><br><span class="dc-blue">الوكيل شركة جلوبال <a dir="ltr" style="display:inline-block" href="https://wa.me/201119498527" target="_blank" rel="noopener noreferrer">wa.me/201119498527</a></span></div>
   </div>
 </section>
@@ -410,8 +447,9 @@ tbody tr.low:hover{background:#fee2e2}
     <div class="topbar-right">
       <span id="clock"></span>
     </div>
+    <span id="currentUserBadge" class="user-pill no-print" title="المستخدم الحالي" hidden></span>
     <button id="syncStatus" class="topbar-exit no-print" type="button" onclick="window.manualSync && window.manualSync()" title="حالة المزامنة السحابية — اضغط للمزامنة الآن" style="font-size:11px;display:inline-flex;align-items:center;gap:4px">⚪ محلي</button>
-    <button class="topbar-exit no-print" type="button" onclick="window.logoutCloud && window.logoutCloud()" title="تسجيل الخروج">خروج</button>
+    <button class="topbar-exit no-print" type="button" onclick="switchUser()" title="تبديل المستخدم / خروج">خروج</button>
   </header>
   <div class="content" id="content"></div>
 </div>
@@ -496,11 +534,281 @@ function getExpenseTypes(){
   return list.length ? list : DEFAULT_EXPENSE_TYPES.slice();
 }
 
+/* ==========================================================================
+   RBAC — نظام المدير والموظفين والصلاحيات التفصيلية
+   ========================================================================== */
+const PERMISSION_GROUPS = [
+  {
+    title: '📂 الشاشات والأقسام',
+    items: [
+      ['viewDashboard', 'لوحة التحكم'],
+      ['viewSales', 'صفحة المبيعات'],
+      ['viewPurchases', 'صفحة المشتريات'],
+      ['viewSalesReturns', 'مرتجع البيع'],
+      ['viewPurchaseReturns', 'مرتجع الشراء'],
+      ['viewProducts', 'المنتجات والمخزون'],
+      ['viewCustomers', 'صفحة العملاء'],
+      ['viewSuppliers', 'صفحة الموردين'],
+      ['viewExpenses', 'صفحة المصروفات'],
+      ['viewTreasury', 'الخزنة والحسابات'],
+      ['viewDaily', 'تقفيل اليومية (Z-Report)'],
+      ['viewReports', 'التقارير'],
+      ['viewSettings', 'الإعدادات العامة']
+    ]
+  },
+  {
+    title: '⚡ العمليات والإجراءات',
+    items: [
+      ['createSale', 'إنشاء فاتورة بيع'],
+      ['createPurchase', 'إنشاء فاتورة شراء'],
+      ['manageProducts', 'إضافة/تعديل أصناف وجرد مخزون'],
+      ['manageCustomers', 'إضافة/تعديل عملاء وتحصيلات'],
+      ['manageSuppliers', 'إضافة/تعديل موردين ودفعات'],
+      ['manageExpenses', 'إضافة وتعديل المصروفات'],
+      ['manualTreasury', 'إضافة حركات خزنة يدوية'],
+      ['editInvoices', 'تعديل الفواتير والمرتجعات'],
+      ['deleteRecords', 'حذف الفواتير والسجلات والأصناف']
+    ]
+  },
+  {
+    title: '🔐 البيانات الحساسة والمخرجات',
+    items: [
+      ['viewProfits', 'رؤية الأرباح وهوامش الربح'],
+      ['viewCostPrices', 'رؤية أسعار الشراء والتكلفة'],
+      ['exportData', 'تصدير Excel والنسخ الاحتياطي'],
+      ['printShare', 'الطباعة (A4/ريسيت) وواتساب']
+    ]
+  }
+];
+const ALL_PERM_KEYS = PERMISSION_GROUPS.reduce((a, g) => a.concat(g.items.map(it => it[0])), []);
+function fullPermsObj(){ const o = {}; ALL_PERM_KEYS.forEach(k => o[k] = true); return o; }
+function emptyPermsObj(){ const o = {}; ALL_PERM_KEYS.forEach(k => o[k] = false); return o; }
+function buildPerms(keys){ const o = emptyPermsObj(); (keys||[]).forEach(k => { if(ALL_PERM_KEYS.includes(k)) o[k] = true; }); return o; }
+
+const ROLE_PRESETS = {
+  cashier: {
+    label: 'كاشير',
+    perms: ['viewDashboard','viewSales','createSale','viewSalesReturns','viewProducts','viewCustomers','manageCustomers','viewDaily','printShare']
+  },
+  storekeeper: {
+    label: 'أمين مخزن',
+    perms: ['viewDashboard','viewProducts','manageProducts','viewPurchases','createPurchase','viewPurchaseReturns','viewSuppliers','viewCostPrices','printShare']
+  },
+  accountant: {
+    label: 'محاسب',
+    perms: ['viewDashboard','viewSales','viewPurchases','viewSalesReturns','viewPurchaseReturns','viewProducts','viewCustomers','manageCustomers','viewSuppliers','manageSuppliers','viewExpenses','manageExpenses','viewTreasury','manualTreasury','viewDaily','viewReports','viewProfits','viewCostPrices','editInvoices','exportData','printShare']
+  },
+  salesrep: {
+    label: 'مندوب مبيعات',
+    perms: ['viewDashboard','viewSales','createSale','viewProducts','viewCustomers','manageCustomers','printShare']
+  },
+  assistant: {
+    label: 'مدير مساعد',
+    perms: ALL_PERM_KEYS.filter(k => k !== 'viewSettings' && k !== 'deleteRecords')
+  }
+};
+
+function hashPin(pin, salt){
+  const str = String(salt || 'ee') + '::' + String(pin || '') + '::EagleEye';
+  let h1 = 0xdeadbeef ^ str.length;
+  let h2 = 0x41c6ce57 ^ str.length;
+  for(let i = 0; i < str.length; i++){
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 'h1_' + (h2 >>> 0).toString(16).padStart(8,'0') + (h1 >>> 0).toString(16).padStart(8,'0');
+}
+
+function verifyUserPin(user, pin){
+  if(!user) return false;
+  const p = String(pin || '').trim();
+  if(!p) return false;
+  if(user.pinHash) return hashPin(p, user.id) === user.pinHash;
+  return false;
+}
+
+function verifyAnyManagerPin(pin){
+  ensureUsers();
+  return db.users.some(u => u.role === 'manager' && u.active !== false && verifyUserPin(u, pin));
+}
+
+function ensureUsers(){
+  if(!Array.isArray(db.users)) db.users = [];
+  if(!db.users.length){
+    const defPin = String((db.settings && db.settings.managerPin) || '0000').trim() || '0000';
+    db.users.push({
+      id: 'u_manager',
+      name: 'المدير',
+      jobTitle: 'مدير النظام',
+      role: 'manager',
+      active: true,
+      pinHash: hashPin(defPin, 'u_manager'),
+      isDefaultPin: defPin === '0000',
+      perms: fullPermsObj(),
+      createdAt: nowStr()
+    });
+  } else {
+    // ضمان وجود مدير نشط واحد على الأقل
+    const hasActiveMgr = db.users.some(u => u.role === 'manager' && u.active !== false);
+    if(!hasActiveMgr){
+      const firstMgr = db.users.find(u => u.role === 'manager') || db.users[0];
+      if(firstMgr){ firstMgr.role = 'manager'; firstMgr.active = true; }
+    }
+    db.users.forEach(u => {
+      if(u.role === 'manager') u.perms = fullPermsObj();
+      else u.perms = Object.assign(emptyPermsObj(), u.perms || {});
+    });
+  }
+}
+
+let currentUser = null;
+let selectedLoginUserId = '';
+
+function isManager(){
+  return !!(currentUser && currentUser.role === 'manager');
+}
+function hasPerm(perm){
+  if(!currentUser) return false;
+  if(currentUser.role === 'manager') return true;
+  return !!(currentUser.perms && currentUser.perms[perm]);
+}
+function requirePerm(perm, msg){
+  if(hasPerm(perm)) return true;
+  toast(msg || 'ليس لديك صلاحية لتنفيذ هذه العملية', 'err');
+  return false;
+}
+function activeUserName(){
+  return currentUser ? currentUser.name : 'مستخدم البرنامج';
+}
+
+const PAGE_PERMS = {
+  dashboard: 'viewDashboard',
+  sales: 'viewSales',
+  purchases: 'viewPurchases',
+  'sales-returns': 'viewSalesReturns',
+  'purchase-returns': 'viewPurchaseReturns',
+  products: 'viewProducts',
+  customers: 'viewCustomers',
+  suppliers: 'viewSuppliers',
+  expenses: 'viewExpenses',
+  treasury: 'viewTreasury',
+  daily: 'viewDaily',
+  reports: 'viewReports',
+  settings: 'viewSettings'
+};
+function firstAllowedPage(){
+  const order = ['dashboard','sales','products','customers','sales-returns','daily','purchases','purchase-returns','suppliers','expenses','treasury','reports','settings'];
+  for(const pg of order){
+    if(hasPerm(PAGE_PERMS[pg])) return pg;
+  }
+  return 'dashboard';
+}
+function applySidebarPerms(){
+  $$('#nav .nav-item').forEach(el => {
+    const pg = el.dataset.page;
+    const perm = PAGE_PERMS[pg];
+    el.style.display = (!perm || hasPerm(perm)) ? '' : 'none';
+  });
+}
+function updateUserBadge(){
+  const el = document.getElementById('currentUserBadge');
+  if(!el) return;
+  if(!currentUser){ el.hidden = true; el.textContent = ''; return; }
+  el.hidden = false;
+  el.className = 'user-pill no-print ' + (isManager() ? '' : 'emp');
+  el.textContent = (isManager() ? '👑 ' : '👤 ') + currentUser.name;
+  el.title = `${currentUser.name} — ${currentUser.jobTitle || (isManager()?'مدير':'موظف')}`;
+}
+function syncCurrentUserFromDb(){
+  if(!currentUser) return;
+  const fresh = (db.users || []).find(u => u.id === currentUser.id);
+  if(!fresh || fresh.active === false){
+    switchUser();
+    toast('تم تعديل أو تعطيل هذا الحساب — أعد تسجيل الدخول','warn',4000);
+    return;
+  }
+  currentUser = fresh;
+  applySidebarPerms();
+  updateUserBadge();
+}
+
+function renderUserLoginScreen(){
+  ensureUsers();
+  const box = document.getElementById('userLoginCards');
+  if(!box) return;
+  const users = db.users.filter(u => u.active !== false);
+  if(!selectedLoginUserId || !users.some(u => u.id === selectedLoginUserId)){
+    selectedLoginUserId = users[0] ? users[0].id : '';
+  }
+  box.innerHTML = users.map(u => `
+    <div class="user-card ${u.role==='manager'?'manager':''} ${u.id===selectedLoginUserId?'selected':''}" onclick="selectLoginUser('${u.id}')">
+      <span class="uc-ico">${u.role==='manager'?'👑':'👤'}</span>
+      <span class="uc-name">${esc(u.name)}</span>
+      <span class="uc-role">${esc(u.jobTitle || (u.role==='manager'?'مدير':'موظف'))}</span>
+    </div>`).join('');
+
+  const hint = document.getElementById('loginDefaultHint');
+  if(hint){
+    const defMgr = users.find(u => u.id === 'u_manager' && u.isDefaultPin);
+    if(defMgr){
+      hint.hidden = false;
+      hint.innerHTML = 'الرقم السري الافتراضي للمدير: <b dir="ltr">0000</b> — يُنصح بتغييره من الإعدادات ← المستخدمون والصلاحيات.';
+    } else {
+      hint.hidden = true;
+    }
+  }
+  const err = document.getElementById('loginPinErr'); if(err) err.textContent = '';
+  const inp = document.getElementById('loginPinInput'); if(inp){ inp.value = ''; }
+}
+function selectLoginUser(id){
+  selectedLoginUserId = id;
+  renderUserLoginScreen();
+  const inp = document.getElementById('loginPinInput');
+  if(inp) setTimeout(()=>inp.focus(), 30);
+}
+function submitUserLogin(){
+  ensureUsers();
+  const err = document.getElementById('loginPinErr');
+  const inp = document.getElementById('loginPinInput');
+  const pin = inp ? inp.value.trim() : '';
+  const user = db.users.find(u => u.id === selectedLoginUserId && u.active !== false);
+  if(!user){ if(err) err.textContent = 'اختر مستخدمًا أولاً'; return; }
+  if(!pin){ if(err) err.textContent = 'أدخل الرقم السري (PIN)'; if(inp) inp.focus(); return; }
+  if(!verifyUserPin(user, pin)){
+    if(err) err.textContent = 'الرقم السري غير صحيح';
+    if(inp){ inp.value = ''; inp.focus(); }
+    return;
+  }
+  currentUser = user;
+  if(err) err.textContent = '';
+  if(inp) inp.value = '';
+  applySidebarPerms();
+  updateUserBadge();
+  const screen = document.getElementById('loginScreen');
+  if(screen) screen.hidden = true;
+  document.body.classList.remove('login-locked');
+  go(firstAllowedPage());
+  toast(`مرحبًا ${user.name} (${user.jobTitle || (user.role==='manager'?'مدير':'موظف')})`, 'ok', 2200);
+}
+function switchUser(){
+  if((saleDraft && saleDraft.items && saleDraft.items.length) || (purchaseDraft && purchaseDraft.items && purchaseDraft.items.length)){
+    if(!confirm('توجد فاتورة مفتوحة لم تُحفظ. هل تريد تبديل المستخدم؟')) return;
+  }
+  currentUser = null;
+  saleDraft = null; purchaseDraft = null;
+  updateUserBadge();
+  exitSmartAccounts();
+}
+
 /* ---------------- DATABASE ---------------- */
 let db = {
   products: [], customers: [], suppliers: [],
   sales: [], purchases: [], salesReturns: [], purchaseReturns: [],
   expenses: [], payments: [], treasury: [],
+  users: [],
   settings: defaultSettings(),
   counters: { sale:0, purchase:0, saleReturn:0, purchaseReturn:0 }
 };
@@ -514,7 +822,7 @@ function save(){
 function load(){
   try{
     const raw = localStorage.getItem(LS_KEY);
-    if(!raw) return;
+    if(!raw) { ensureUsers(); return; }
     const p = JSON.parse(raw);
     db = Object.assign(db, p);
     db.settings  = Object.assign(defaultSettings(), p.settings||{});
@@ -525,9 +833,10 @@ function load(){
       db.settings.receiptWidth = '80mm';
     }
     db.counters  = Object.assign({sale:0,purchase:0,saleReturn:0,purchaseReturn:0}, p.counters||{});
-    ['products','customers','suppliers','sales','purchases','salesReturns','purchaseReturns','expenses','payments','treasury']
+    ['products','customers','suppliers','sales','purchases','salesReturns','purchaseReturns','expenses','payments','treasury','users']
       .forEach(k => { if(!Array.isArray(db[k])) db[k]=[]; });
-  }catch(e){ console.error(e); }
+    ensureUsers();
+  }catch(e){ console.error(e); ensureUsers(); }
 }
 
 /* ---------------- TOAST ---------------- */
@@ -583,6 +892,10 @@ function toggleSidebar(){
 }
 
 function go(page){
+  if(currentUser && PAGE_PERMS[page] && !hasPerm(PAGE_PERMS[page])){
+    toast('ليس لديك صلاحية للوصول إلى هذا القسم','err');
+    return;
+  }
   state.page = page;
   $$('#nav .nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === page));
   $('#pageTitle').textContent = PAGE_TITLES[page] || '';
@@ -592,11 +905,20 @@ function go(page){
 }
 
 function render(){
+  if(currentUser){
+    applySidebarPerms();
+    updateUserBadge();
+    if(PAGE_PERMS[state.page] && !hasPerm(PAGE_PERMS[state.page])){
+      state.page = firstAllowedPage();
+      $$('#nav .nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === state.page));
+      $('#pageTitle').textContent = PAGE_TITLES[state.page] || '';
+    }
+  }
   const c = $('#content');
   switch(state.page){
     case 'dashboard': c.innerHTML = renderDashboard(); afterDashboard(); break;
-    case 'sales': c.innerHTML = state.saleView==='form' ? renderSaleForm() : renderSalesList(); if(state.saleView==='form') updateSaleTotals(); break;
-    case 'purchases': c.innerHTML = state.purchaseView==='form' ? renderPurchaseForm() : renderPurchasesList(); if(state.purchaseView==='form') updatePurchaseTotals(); break;
+    case 'sales': c.innerHTML = (state.saleView==='form' && (hasPerm('createSale') || (saleDraft && saleDraft._editId))) ? renderSaleForm() : renderSalesList(); if(state.saleView==='form' && saleDraft) updateSaleTotals(); break;
+    case 'purchases': c.innerHTML = (state.purchaseView==='form' && (hasPerm('createPurchase') || (purchaseDraft && purchaseDraft._editId))) ? renderPurchaseForm() : renderPurchasesList(); if(state.purchaseView==='form' && purchaseDraft) updatePurchaseTotals(); break;
     case 'sales-returns': c.innerHTML = renderSalesReturns(); break;
     case 'purchase-returns': c.innerHTML = renderPurchaseReturns(); break;
     case 'products': c.innerHTML = renderProducts(); break;
@@ -625,6 +947,7 @@ function formatWaPhone(phone){
   return p;
 }
 function openWhatsApp(phone, text){
+  if(!requirePerm('printShare', 'ليس لديك صلاحية المشاركة عبر واتساب')) return;
   const clean = formatWaPhone(phone);
   const url = clean
     ? `https://wa.me/${clean}?text=${encodeURIComponent(text)}`
@@ -632,6 +955,7 @@ function openWhatsApp(phone, text){
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 function shareSaleWA(id){
+  if(!requirePerm('printShare', 'ليس لديك صلاحية المشاركة عبر واتساب')) return;
   const s = db.sales.find(x => x.id === id);
   if(!s) return;
   const net = saleNet(s), due = net - num(s.paid);
@@ -652,6 +976,7 @@ function shareSaleWA(id){
   openWhatsApp(s.phone || '', lines.join('\n'));
 }
 function shareSalesReturnWA(id){
+  if(!requirePerm('printShare', 'ليس لديك صلاحية المشاركة عبر واتساب')) return;
   const r = db.salesReturns.find(x => x.id === id);
   if(!r) return;
   const s = db.sales.find(x => x.id === r.saleId);
@@ -670,6 +995,7 @@ function shareSalesReturnWA(id){
   openWhatsApp(s ? s.phone : '', lines.join('\n'));
 }
 function shareCustomerWA(id){
+  if(!requirePerm('printShare', 'ليس لديك صلاحية المشاركة عبر واتساب')) return;
   const c = db.customers.find(x => x.id === id);
   if(!c) return;
   const st = customerStats(id);
@@ -688,6 +1014,7 @@ function shareCustomerWA(id){
   openWhatsApp(c.phone || '', lines.join('\n'));
 }
 function shareSupplierWA(id){
+  if(!requirePerm('printShare', 'ليس لديك صلاحية المشاركة عبر واتساب')) return;
   const s = db.suppliers.find(x => x.id === id);
   if(!s) return;
   const st = supplierStats(id);
@@ -707,6 +1034,7 @@ function shareSupplierWA(id){
 }
 
 function exportCSV(filename, headers, rows){
+  if(!requirePerm('exportData', 'ليس لديك صلاحية تصدير البيانات')) return;
   const escCell = v => {
     const s = String(v == null ? '' : v).replace(/\r?\n/g, ' ');
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -872,59 +1200,67 @@ function nextProductCode(){
 function renderDashboard(){
   const t = totals();
   const bal = treasuryBalance();
+  const canProfit = hasPerm('viewProfits');
+  const canCost = hasPerm('viewCostPrices');
+  const canSales = hasPerm('viewSales');
+  const canPurch = hasPerm('viewPurchases');
+  const canCust = hasPerm('viewCustomers');
+  const canExp = hasPerm('viewExpenses');
+  const canTreas = hasPerm('viewTreasury');
 
-  const lowAlert = t.lowStock.length ? `
+  const lowAlert = (t.lowStock.length && hasPerm('viewProducts')) ? `
     <div class="alert warn">
       <span style="font-size:18px">⚠️</span>
       <div><b>تنبيه مخزون:</b> يوجد ${t.lowStock.length} صنف وصل إلى الحد الأدنى أو أقل —
       ${t.lowStock.slice(0,5).map(p=>esc(p.name)).join('، ')}${t.lowStock.length>5?' ...':''}</div>
     </div>` : '';
 
-  const cards = [
-    ['المديونية المستحقة لنا', fmt(db.customers.reduce((a,c)=>a+Math.max(0,customerStats(c.id).remaining),0))+' '+CUR, 'o', '', 'debts'],
-    ['إجمالي مبيعات اليوم', fmt(t.salesToday)+' '+CUR, 'a', ''],
-    ['إجمالي مشتريات اليوم', fmt(t.purchToday)+' '+CUR, 'o', ''],
-    ['مبيعات الشهر', fmt(t.salesMonth)+' '+CUR, 'g', ''],
-    ['مشتريات الشهر', fmt(t.purchMonth)+' '+CUR, 'r', ''],
-    ['إجمالي الأرباح (مجمل)', fmt(t.grossProfit)+' '+CUR, 'p', ''],
-    ['إجمالي المصروفات', fmt(t.expenses)+' '+CUR, 'r', ''],
-    ['صافي الربح', fmt(t.netProfit)+' '+CUR, t.netProfit>=0?'g':'r', ''],
-    ['قيمة المخزون الحالية', fmt(t.stockValue)+' '+CUR, 'a', ''],
-    ['عدد المنتجات', fmtInt(t.productCount), 'p', ''],
-    ['عدد الفواتير', fmtInt(t.invoiceCount), '', ''],
-    ['فواتير البيع', fmtInt(t.salesCount), 'g', ''],
-    ['فواتير الشراء', fmtInt(t.purchCount), 'o', ''],
-    ['مرتجعات البيع', fmt(t.srTotal)+' '+CUR, 'r', ''],
-    ['مرتجعات الشراء', fmt(t.prTotal)+' '+CUR, 'r', ''],
-    ['رصيد الخزنة الحالي', fmt(bal)+' '+CUR, bal>=0?'g':'r', '']
-  ];
+  const cards = [];
+  if(canCust) cards.push(['المديونية المستحقة لنا', fmt(db.customers.reduce((a,c)=>a+Math.max(0,customerStats(c.id).remaining),0))+' '+CUR, 'o', '', 'debts']);
+  if(canSales) cards.push(['إجمالي مبيعات اليوم', fmt(t.salesToday)+' '+CUR, 'a', '']);
+  if(canPurch) cards.push(['إجمالي مشتريات اليوم', fmt(t.purchToday)+' '+CUR, 'o', '']);
+  if(canSales) cards.push(['مبيعات الشهر', fmt(t.salesMonth)+' '+CUR, 'g', '']);
+  if(canPurch) cards.push(['مشتريات الشهر', fmt(t.purchMonth)+' '+CUR, 'r', '']);
+  if(canProfit) cards.push(['إجمالي الأرباح (مجمل)', fmt(t.grossProfit)+' '+CUR, 'p', '']);
+  if(canExp) cards.push(['إجمالي المصروفات', fmt(t.expenses)+' '+CUR, 'r', '']);
+  if(canProfit) cards.push(['صافي الربح', fmt(t.netProfit)+' '+CUR, t.netProfit>=0?'g':'r', '']);
+  if(canCost) cards.push(['قيمة المخزون الحالية', fmt(t.stockValue)+' '+CUR, 'a', '']);
+  if(hasPerm('viewProducts')) cards.push(['عدد المنتجات', fmtInt(t.productCount), 'p', '']);
+  if(canSales || canPurch) cards.push(['عدد الفواتير', fmtInt(t.invoiceCount), '', '']);
+  if(canSales) cards.push(['فواتير البيع', fmtInt(t.salesCount), 'g', '']);
+  if(canPurch) cards.push(['فواتير الشراء', fmtInt(t.purchCount), 'o', '']);
+  if(hasPerm('viewSalesReturns')) cards.push(['مرتجعات البيع', fmt(t.srTotal)+' '+CUR, 'r', '']);
+  if(hasPerm('viewPurchaseReturns')) cards.push(['مرتجعات الشراء', fmt(t.prTotal)+' '+CUR, 'r', '']);
+  if(canTreas) cards.push(['رصيد الخزنة الحالي', fmt(bal)+' '+CUR, bal>=0?'g':'r', '']);
+
+  const showChart = canSales || canPurch || canProfit;
 
   return `
   <div class="page-head">
-    <div><h2>📊 لوحة التحكم</h2><span class="sub">ملخص سريع للحالة المالية والتجارية</span></div>
+    <div><h2>📊 لوحة التحكم</h2><span class="sub">مرحبًا ${esc(activeUserName())} — ملخص سريع للحالة المالية والتجارية</span></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn outline" onclick="go('daily')">📅 تقفيل اليومية</button>
-      <button class="btn outline" onclick="go('reports')">📈 التقارير</button>
-      <button class="btn green" onclick="newSale()">＋ فاتورة بيع</button>
+      ${hasPerm('viewDaily') ? `<button class="btn outline" onclick="go('daily')">📅 تقفيل اليومية</button>` : ''}
+      ${hasPerm('viewReports') ? `<button class="btn outline" onclick="go('reports')">📈 التقارير</button>` : ''}
+      ${hasPerm('createSale') ? `<button class="btn green" onclick="newSale()">＋ فاتورة بيع</button>` : ''}
     </div>
   </div>
   ${lowAlert}
-  <div class="stats-grid">
+  ${cards.length ? `<div class="stats-grid">
     ${cards.map(c=>`<div class="stat ${c[2]}" ${c[4]==='debts'?'role="button" tabindex="0" style="cursor:pointer" onclick="showCustomerDebts()"':''}><div class="lbl">${c[0]}</div><div class="val ${c[3]==='g'?'pos':c[3]==='r'?'neg':''}">${c[1]}</div></div>`).join('')}
-  </div>
+  </div>` : `<div class="alert info">يمكنك استخدام الأقسام المتاحة لك من القائمة الجانبية.</div>`}
 
-  <div class="card">
-    <h3>📈 حركة المبيعات والمشتريات والأرباح (آخر 6 أشهر)</h3>
+  ${showChart ? `<div class="card">
+    <h3>📈 حركة ${[canSales?'المبيعات':'', canPurch?'المشتريات':'', canProfit?'الأرباح':''].filter(Boolean).join(' و')} (آخر 6 أشهر)</h3>
     <div class="chart-box"><canvas id="dashChart"></canvas></div>
     <div class="legend">
-      <span><i style="background:#16a34a"></i> المبيعات</span>
-      <span><i style="background:#f59e0b"></i> المشتريات</span>
-      <span><i style="background:#7c3aed"></i> الأرباح</span>
+      ${canSales ? `<span><i style="background:#16a34a"></i> المبيعات</span>` : ''}
+      ${canPurch ? `<span><i style="background:#f59e0b"></i> المشتريات</span>` : ''}
+      ${canProfit ? `<span><i style="background:#7c3aed"></i> الأرباح</span>` : ''}
     </div>
-  </div>
+  </div>` : ''}
 
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
-    <div class="card" style="margin:0">
+  ${(canSales || canPurch) ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
+    ${canSales ? `<div class="card" style="margin:0">
       <h3>🧾 آخر فواتير البيع</h3>
       ${db.sales.slice(-5).reverse().map(s=>`
         <div role="button" tabindex="0" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px;cursor:pointer" onclick="viewSale('${s.id}')">
@@ -932,8 +1268,8 @@ function renderDashboard(){
           <span style="color:var(--muted);font-size:11.5px">${arDate(dateOnly(s.date))}</span></div>
           <div style="font-weight:700;color:var(--success)">${fmt(saleNet(s))} ${CUR}</div>
         </div>`).join('') || '<div class="empty">لا توجد فواتير بيع</div>'}
-    </div>
-    <div class="card" style="margin:0">
+    </div>` : ''}
+    ${canPurch ? `<div class="card" style="margin:0">
       <h3>📥 آخر فواتير الشراء</h3>
       ${db.purchases.slice(-5).reverse().map(p=>`
         <div role="button" tabindex="0" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px;cursor:pointer" onclick="viewPurchase('${p.id}')">
@@ -941,11 +1277,12 @@ function renderDashboard(){
           <span style="color:var(--muted);font-size:11.5px">${arDate(dateOnly(p.date))}</span></div>
           <div style="font-weight:700;color:var(--warn)">${fmt(purchaseNet(p))} ${CUR}</div>
         </div>`).join('') || '<div class="empty">لا توجد فواتير شراء</div>'}
-    </div>
-  </div>`;
+    </div>` : ''}
+  </div>` : ''}`;
 }
 
 function showCustomerDebts(){
+  if(!requirePerm('viewCustomers', 'ليس لديك صلاحية عرض العملاء')) return;
   const rows = db.customers.map(c=>({c, amount:customerStats(c.id).remaining})).filter(x=>x.amount>0.005).sort((a,b)=>b.amount-a.amount);
   showModal('المديونية المستحقة لنا', `
     <div class="alert info">إجمالي المستحق: <b>${fmt(rows.reduce((a,x)=>a+x.amount,0))} ${CUR}</b> — عدد العملاء: ${rows.length}</div>
@@ -955,21 +1292,26 @@ function showCustomerDebts(){
 }
 
 function afterDashboard(){
+  const cvs = $('#dashChart');
+  if(!cvs) return;
   const months = last6Months();
-  const sales = months.map(m => db.sales.filter(s=>monthKey(dateOnly(s.date))===m.key).reduce((a,s)=>a+saleNet(s),0));
-  const purs  = months.map(m => db.purchases.filter(p=>monthKey(dateOnly(p.date))===m.key).reduce((a,p)=>a+purchaseNet(p),0));
-  const profs = months.map((m,i) => {
-    const ms = db.sales.filter(s=>monthKey(dateOnly(s.date))===m.key);
-    const sr = db.salesReturns.filter(r=>monthKey(dateOnly(r.date))===m.key);
-    const gp = ms.reduce((a,s)=>a+saleProfit(s),0) - sr.reduce((a,r)=>a+num(r.profit||0),0);
-    const ex = db.expenses.filter(e=>monthKey(dateOnly(e.date))===m.key).reduce((a,e)=>a+num(e.amount),0);
-    return gp - ex;
-  });
-  drawBarChart($('#dashChart'), months.map(m=>m.label), [
-    {name:'المبيعات', color:'#16a34a', data:sales},
-    {name:'المشتريات', color:'#f59e0b', data:purs},
-    {name:'الأرباح', color:'#7c3aed', data:profs}
-  ]);
+  const series = [];
+  if(hasPerm('viewSales')){
+    series.push({name:'المبيعات', color:'#16a34a', data: months.map(m => db.sales.filter(s=>monthKey(dateOnly(s.date))===m.key).reduce((a,s)=>a+saleNet(s),0))});
+  }
+  if(hasPerm('viewPurchases')){
+    series.push({name:'المشتريات', color:'#f59e0b', data: months.map(m => db.purchases.filter(p=>monthKey(dateOnly(p.date))===m.key).reduce((a,p)=>a+purchaseNet(p),0))});
+  }
+  if(hasPerm('viewProfits')){
+    series.push({name:'الأرباح', color:'#7c3aed', data: months.map(m => {
+      const ms = db.sales.filter(s=>monthKey(dateOnly(s.date))===m.key);
+      const sr = db.salesReturns.filter(r=>monthKey(dateOnly(r.date))===m.key);
+      const gp = ms.reduce((a,s)=>a+saleProfit(s),0) - sr.reduce((a,r)=>a+num(r.profit||0),0);
+      const ex = db.expenses.filter(e=>monthKey(dateOnly(e.date))===m.key).reduce((a,e)=>a+num(e.amount),0);
+      return gp - ex;
+    })});
+  }
+  if(series.length) drawBarChart(cvs, months.map(m=>m.label), series);
 }
 
 function last6Months(){
@@ -1065,15 +1407,18 @@ function renderProducts(){
 
   const low = db.products.filter(p => num(p.qty) <= num(p.minQty));
   const out = db.products.filter(p => num(p.qty) <= 0);
+  const canCost = hasPerm('viewCostPrices');
+  const canManage = hasPerm('manageProducts');
+  const canDel = canManage && hasPerm('deleteRecords');
   const totalVal = db.products.reduce((a,p)=> a + num(p.qty)*num(p.costPrice), 0);
 
   return `
   <div class="page-head">
-    <div><h2>📦 المنتجات والمخزون</h2><span class="sub">${db.products.length} صنف — قيمة المخزون: ${fmt(totalVal)} ${CUR}</span></div>
+    <div><h2>📦 المنتجات والمخزون</h2><span class="sub">${db.products.length} صنف${canCost ? ` — قيمة المخزون: ${fmt(totalVal)} ${CUR}` : ''}</span></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn ghost" onclick="exportProductsCSV()">📥 Excel</button>
-      <button class="btn ghost" onclick="printProducts()">🖨️ طباعة</button>
-      <button class="btn green" onclick="productForm()">＋ إضافة صنف</button>
+      ${hasPerm('exportData') ? `<button class="btn ghost" onclick="exportProductsCSV()">📥 Excel</button>` : ''}
+      ${hasPerm('printShare') ? `<button class="btn ghost" onclick="printProducts()">🖨️ طباعة</button>` : ''}
+      ${canManage ? `<button class="btn green" onclick="productForm()">＋ إضافة صنف</button>` : ''}
     </div>
   </div>
 
@@ -1081,7 +1426,7 @@ function renderProducts(){
 
   <div class="stats-grid">
     <div class="stat a"><div class="lbl">عدد الأصناف</div><div class="val">${fmtInt(db.products.length)}</div></div>
-    <div class="stat g"><div class="lbl">قيمة المخزون بالتكلفة</div><div class="val">${fmt(totalVal)}</div></div>
+    ${canCost ? `<div class="stat g"><div class="lbl">قيمة المخزون بالتكلفة</div><div class="val">${fmt(totalVal)}</div></div>` : ''}
     <div class="stat o"><div class="lbl">أصناف منخفضة</div><div class="val">${fmtInt(low.length)}</div></div>
     <div class="stat r"><div class="lbl">أصناف نفدت</div><div class="val">${fmtInt(out.length)}</div></div>
   </div>
@@ -1096,8 +1441,8 @@ function renderProducts(){
       <table>
         <thead><tr>
           <th>الكود</th><th>الباركود</th><th>اسم الصنف</th><th>التصنيف</th><th>الوحدة</th>
-          <th>سعر الشراء</th><th>سعر البيع</th><th>الكمية</th><th>الحد الأدنى</th>
-          <th>قيمة المخزون</th><th>الحالة</th><th>إجراءات</th>
+          ${canCost ? '<th>سعر الشراء</th>' : ''}<th>سعر البيع</th><th>الكمية</th><th>الحد الأدنى</th>
+          ${canCost ? '<th>قيمة المخزون</th>' : ''}<th>الحالة</th><th>إجراءات</th>
         </tr></thead>
         <tbody>
         ${list.length ? list.map(p=>{
@@ -1109,20 +1454,20 @@ function renderProducts(){
             <td><b>${esc(p.name)}</b>${p.notes?`<br><span style="font-size:11px;color:var(--muted)">${esc(p.notes)}</span>`:''}</td>
             <td>${esc(p.category||'-')}</td>
             <td>${esc(p.unit||'-')}</td>
-            <td>${fmt(p.costPrice)}</td>
+            ${canCost ? `<td>${fmt(p.costPrice)}</td>` : ''}
             <td>${fmt(p.salePrice)}</td>
             <td><b>${fmtInt(p.qty)}</b></td>
             <td>${fmtInt(p.minQty)}</td>
-            <td>${fmt(num(p.qty)*num(p.costPrice))}</td>
+            ${canCost ? `<td>${fmt(num(p.qty)*num(p.costPrice))}</td>` : ''}
             <td>${isOut?'<span class="badge r">نفد</span>':isLow?'<span class="badge o">منخفض</span>':'<span class="badge g">متوفر</span>'}</td>
             <td style="white-space:nowrap">
-              <button class="btn xs outline" onclick="productForm('${p.id}')">تعديل</button>
+              ${canManage ? `<button class="btn xs outline" onclick="productForm('${p.id}')">تعديل</button>` : ''}
               <button class="btn xs gray" onclick="viewProductMovements('${p.id}')" title="كارت الصنف / سجل الحركة">الحركة</button>
-              <button class="btn xs purple" onclick="adjustStock('${p.id}')">جرد</button>
-              <button class="btn xs red" onclick="deleteProduct('${p.id}')">حذف</button>
+              ${canManage ? `<button class="btn xs purple" onclick="adjustStock('${p.id}')">جرد</button>` : ''}
+              ${canDel ? `<button class="btn xs red" onclick="deleteProduct('${p.id}')">حذف</button>` : ''}
             </td>
           </tr>`;
-        }).join('') : `<tr><td colspan="12"><div class="empty"><span class="big">📦</span>لا توجد أصناف — اضغط "إضافة صنف" للبدء</div></td></tr>`}
+        }).join('') : `<tr><td colspan="${canCost?12:10}"><div class="empty"><span class="big">📦</span>لا توجد أصناف — اضغط "إضافة صنف" للبدء</div></td></tr>`}
         </tbody>
       </table>
     </div>
@@ -1130,9 +1475,11 @@ function renderProducts(){
 }
 
 function productForm(id){
+  if(!requirePerm('manageProducts', 'ليس لديك صلاحية إضافة أو تعديل الأصناف')) return;
   const p = id ? db.products.find(x=>x.id===id) : null;
   const d = p || {code:'', barcode:'', name:'', category:'', unit:'قطعة', costPrice:0, salePrice:0, qty:0, minQty:0, notes:''};
   const autoCode = p ? d.code : nextProductCode();
+  const canCost = hasPerm('viewCostPrices');
 
   showModal(p ? 'تعديل صنف' : 'إضافة صنف جديد', `
     <div class="form-grid">
@@ -1145,7 +1492,7 @@ function productForm(id){
       <div class="field"><label>الوحدة</label><input id="f_unit" value="${esc(d.unit)}" list="unitList">
         <datalist id="unitList"><option value="قطعة"><option value="كرتونة"><option value="كيلو"><option value="لتر"><option value="متر"><option value="علبة"></datalist>
       </div>
-      <div class="field"><label>سعر الشراء</label><input id="f_cost" type="number" step="0.01" min="0" value="${num(d.costPrice)}"></div>
+      ${canCost ? `<div class="field"><label>سعر الشراء</label><input id="f_cost" type="number" step="0.01" min="0" value="${num(d.costPrice)}"></div>` : ''}
       <div class="field"><label>سعر البيع</label><input id="f_price" type="number" step="0.01" min="0" value="${num(d.salePrice)}"></div>
       <div class="field"><label>الكمية الحالية</label><input id="f_qty" type="number" step="0.01" min="0" value="${num(d.qty)}"></div>
       <div class="field"><label>الحد الأدنى للمخزون</label><input id="f_min" type="number" step="0.01" min="0" value="${num(d.minQty)}"></div>
@@ -1157,6 +1504,7 @@ function productForm(id){
 }
 
 function saveProduct(id){
+  if(!requirePerm('manageProducts', 'ليس لديك صلاحية إضافة أو تعديل الأصناف')) return;
   const name = $('#f_name').value.trim();
   if(!name) return toast('يجب إدخال اسم الصنف','err');
   const code = $('#f_code').value.trim() || nextProductCode();
@@ -1169,11 +1517,13 @@ function saveProduct(id){
     if(dupB) return toast('الباركود مستخدم بالفعل','err');
   }
 
+  const existing = id ? db.products.find(x=>x.id===id) : null;
+  const costEl = $('#f_cost');
   const data = {
     code, barcode, name,
     category: $('#f_category').value.trim(),
     unit: $('#f_unit').value.trim(),
-    costPrice: Math.max(0, num($('#f_cost').value)),
+    costPrice: costEl ? Math.max(0, num(costEl.value)) : (existing ? num(existing.costPrice) : 0),
     salePrice: Math.max(0, num($('#f_price').value)),
     qty: Math.max(0, num($('#f_qty').value)),
     minQty: Math.max(0, num($('#f_min').value)),
@@ -1181,8 +1531,7 @@ function saveProduct(id){
   };
 
   if(id){
-    const p = db.products.find(x=>x.id===id);
-    Object.assign(p, data);
+    Object.assign(existing, data);
     toast('تم تعديل الصنف بنجاح','ok');
   } else {
     db.products.push(Object.assign({id:uid(), createdAt: nowStr()}, data));
@@ -1192,6 +1541,7 @@ function saveProduct(id){
 }
 
 function deleteProduct(id){
+  if(!requirePerm('manageProducts', 'ليس لديك صلاحية حذف الأصناف') || !requirePerm('deleteRecords', 'ليس لديك صلاحية الحذف')) return;
   const p = db.products.find(x=>x.id===id);
   if(!p) return;
   const usedSales = db.sales.filter(s => s.items.some(it => it.productId === id)).length;
@@ -1204,6 +1554,7 @@ function deleteProduct(id){
 }
 
 function adjustStock(id){
+  if(!requirePerm('manageProducts', 'ليس لديك صلاحية جرد المخزون')) return;
   const p = db.products.find(x=>x.id===id);
   if(!p) return;
   showModal(`جرد المخزون — ${p.name}`, `
@@ -1224,6 +1575,7 @@ function adjustStock(id){
 }
 
 function saveAdjust(id){
+  if(!requirePerm('manageProducts', 'ليس لديك صلاحية جرد المخزون')) return;
   const p = db.products.find(x=>x.id===id);
   if(!p) return;
   const type = $('#adj_type').value;
@@ -1241,30 +1593,38 @@ function saveAdjust(id){
   } else { p.qty = qty; delta = qty - oldQty; }
 
   p.movements = p.movements || [];
-  p.movements.push({date: nowStr(), type:'adjust', qty: delta, note, ref:'جرد'});
+  p.movements.push({date: nowStr(), type:'adjust', qty: delta, note: `${note} (${activeUserName()})`, ref:'جرد'});
   save(); closeModal(); render(); toast('تم تنفيذ الجرد','ok');
 }
 
 function printProducts(){
+  if(!requirePerm('printShare', 'ليس لديك صلاحية الطباعة')) return;
+  const canCost = hasPerm('viewCostPrices');
   const rows = db.products.map(p=>`<tr>
     <td>${esc(p.code)}</td><td>${esc(p.name)}</td><td>${esc(p.category||'-')}</td>
-    <td>${fmtInt(p.qty)}</td><td>${fmt(p.costPrice)}</td><td>${fmt(p.salePrice)}</td>
-    <td>${fmt(num(p.qty)*num(p.costPrice))}</td></tr>`).join('');
+    <td>${fmtInt(p.qty)}</td>${canCost?`<td>${fmt(p.costPrice)}</td>`:''}<td>${fmt(p.salePrice)}</td>
+    ${canCost?`<td>${fmt(num(p.qty)*num(p.costPrice))}</td>`:''}</tr>`).join('');
   printHTML('تقرير المخزون', `
     ${printHeader('تقرير المخزون والأصناف')}
-    <table><thead><tr><th>الكود</th><th>الصنف</th><th>التصنيف</th><th>الكمية</th><th>سعر الشراء</th><th>سعر البيع</th><th>قيمة المخزون</th></tr></thead>
+    <table><thead><tr><th>الكود</th><th>الصنف</th><th>التصنيف</th><th>الكمية</th>${canCost?'<th>سعر الشراء</th>':''}<th>سعر البيع</th>${canCost?'<th>قيمة المخزون</th>':''}</tr></thead>
     <tbody>${rows}</tbody>
-    <tfoot><tr><th colspan="6">إجمالي قيمة المخزون</th><th>${fmt(db.products.reduce((a,p)=>a+num(p.qty)*num(p.costPrice),0))} ${CUR}</th></tr></tfoot></table>
+    ${canCost?`<tfoot><tr><th colspan="6">إجمالي قيمة المخزون</th><th>${fmt(db.products.reduce((a,p)=>a+num(p.qty)*num(p.costPrice),0))} ${CUR}</th></tr></tfoot>`:''}</table>
   `);
 }
 
 function exportProductsCSV(){
-  exportCSV(`EagleEye_Products_${todayStr()}.csv`,
-    ['الكود','الباركود','اسم الصنف','التصنيف','الوحدة','سعر الشراء','سعر البيع','الكمية','الحد الأدنى','قيمة المخزون','ملاحظات'],
-    db.products.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar')).map(p => [
+  const canCost = hasPerm('viewCostPrices');
+  const headers = canCost
+    ? ['الكود','الباركود','اسم الصنف','التصنيف','الوحدة','سعر الشراء','سعر البيع','الكمية','الحد الأدنى','قيمة المخزون','ملاحظات']
+    : ['الكود','الباركود','اسم الصنف','التصنيف','الوحدة','سعر البيع','الكمية','الحد الأدنى','ملاحظات'];
+  exportCSV(`EagleEye_Products_${todayStr()}.csv`, headers,
+    db.products.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar')).map(p => canCost ? [
       p.code, p.barcode||'', p.name, p.category||'', p.unit||'',
       num(p.costPrice).toFixed(2), num(p.salePrice).toFixed(2), num(p.qty), num(p.minQty),
       (num(p.qty)*num(p.costPrice)).toFixed(2), p.notes||''
+    ] : [
+      p.code, p.barcode||'', p.name, p.category||'', p.unit||'',
+      num(p.salePrice).toFixed(2), num(p.qty), num(p.minQty), p.notes||''
     ]));
 }
 
@@ -1294,6 +1654,7 @@ function movementLabel(type){
 function viewProductMovements(id){
   const p = db.products.find(x => x.id === id);
   if(!p) return;
+  const canCost = hasPerm('viewCostPrices');
   const movs = Array.isArray(p.movements) ? p.movements.slice().reverse() : [];
   const totalIn = movs.filter(m => num(m.qty) > 0).reduce((a,m) => a + num(m.qty), 0);
   const totalOut = movs.filter(m => num(m.qty) < 0).reduce((a,m) => a + Math.abs(num(m.qty)), 0);
@@ -1306,12 +1667,13 @@ function viewProductMovements(id){
       <div class="stat p"><div class="lbl">الرصيد الحالي</div><div class="val">${fmtInt(p.qty)} ${esc(p.unit||'')}</div></div>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>التاريخ</th><th>نوع الحركة</th><th>الكمية</th><th>المرجع</th><th>السعر / ملاحظات</th></tr></thead>
+      <thead><tr><th>التاريخ</th><th>نوع الحركة</th><th>الكمية</th><th>المرجع</th><th>التفاصيل</th></tr></thead>
       <tbody>
       ${movs.length ? movs.map(m => {
         const [lbl, badge] = movementLabel(m.type);
         const q = num(m.qty);
-        const extra = [m.price !== undefined ? `سعر: ${fmt(m.price)}` : '', m.note || ''].filter(Boolean).join(' — ');
+        const showPrice = m.price !== undefined && (canCost || !String(m.type||'').startsWith('purchase'));
+        const extra = [showPrice ? `سعر: ${fmt(m.price)}` : '', m.note || ''].filter(Boolean).join(' — ');
         return `<tr>
           <td style="font-size:12px">${esc(m.date || '-')}</td>
           <td><span class="badge ${badge}">${esc(lbl)}</span></td>
@@ -1322,19 +1684,22 @@ function viewProductMovements(id){
       }).join('') : '<tr><td colspan="5"><div class="empty"><span class="big">📋</span>لا توجد حركات مسجلة لهذا الصنف بعد</div></td></tr>'}
       </tbody>
     </table></div>`,
-    `<button class="btn ghost" onclick="exportProductMovementsCSV('${p.id}')">📥 Excel</button>
-     <button class="btn gray" onclick="printProductMovements('${p.id}')">🖨️ طباعة</button>
+    `${hasPerm('exportData') ? `<button class="btn ghost" onclick="exportProductMovementsCSV('${p.id}')">📥 Excel</button>` : ''}
+     ${hasPerm('printShare') ? `<button class="btn gray" onclick="printProductMovements('${p.id}')">🖨️ طباعة</button>` : ''}
      <button class="btn ghost" onclick="closeModal()">إغلاق</button>`);
 }
 
 function printProductMovements(id){
+  if(!requirePerm('printShare', 'ليس لديك صلاحية الطباعة')) return;
   const p = db.products.find(x => x.id === id);
   if(!p) return;
+  const canCost = hasPerm('viewCostPrices');
   const movs = Array.isArray(p.movements) ? p.movements.slice().reverse() : [];
   const rows = movs.map(m => {
     const [lbl] = movementLabel(m.type);
     const q = num(m.qty);
-    const extra = [m.price !== undefined ? `سعر: ${fmt(m.price)}` : '', m.note || ''].filter(Boolean).join(' — ');
+    const showPrice = m.price !== undefined && (canCost || !String(m.type||'').startsWith('purchase'));
+    const extra = [showPrice ? `سعر: ${fmt(m.price)}` : '', m.note || ''].filter(Boolean).join(' — ');
     return `<tr><td>${esc(m.date||'-')}</td><td>${esc(lbl)}</td><td>${q>0?'+':''}${fmtInt(q)}</td><td>${esc(m.ref||'-')}</td><td>${esc(extra||'-')}</td></tr>`;
   }).join('');
   printHTML(`كارت الصنف — ${p.name}`, `
@@ -1343,7 +1708,7 @@ function printProductMovements(id){
       <div><b>الصنف:</b> ${esc(p.name)}</div>
       <div><b>الكود:</b> ${esc(p.code)}</div>
       <div><b>الرصيد الحالي:</b> ${fmtInt(p.qty)} ${esc(p.unit||'')}</div>
-      <div><b>سعر الشراء / البيع:</b> ${fmt(p.costPrice)} / ${fmt(p.salePrice)} ${CUR}</div>
+      <div><b>${canCost?'سعر الشراء / البيع':'سعر البيع'}:</b> ${canCost?`${fmt(p.costPrice)} / `:''}${fmt(p.salePrice)} ${CUR}</div>
     </div>
     <table><thead><tr><th>التاريخ</th><th>نوع الحركة</th><th>الكمية</th><th>المرجع</th><th>التفاصيل</th></tr></thead>
     <tbody>${rows || '<tr><td colspan="5" style="text-align:center">لا توجد حركات مسجلة</td></tr>'}</tbody></table>
@@ -1353,10 +1718,14 @@ function printProductMovements(id){
 function exportProductMovementsCSV(id){
   const p = db.products.find(x => x.id === id);
   if(!p) return;
+  const canCost = hasPerm('viewCostPrices');
   const movs = Array.isArray(p.movements) ? p.movements.slice().reverse() : [];
   exportCSV(`EagleEye_Card_${p.code}_${todayStr()}.csv`,
     ['التاريخ','نوع الحركة','الكمية','المرجع','السعر','ملاحظات'],
-    movs.map(m => [m.date||'', movementLabel(m.type)[0], num(m.qty), m.ref||'', m.price!==undefined?num(m.price).toFixed(2):'', m.note||'']));
+    movs.map(m => {
+      const showPrice = m.price !== undefined && (canCost || !String(m.type||'').startsWith('purchase'));
+      return [m.date||'', movementLabel(m.type)[0], num(m.qty), m.ref||'', showPrice?num(m.price).toFixed(2):'', m.note||''];
+    }));
 }
 
 /* ==========================================================================
@@ -1420,6 +1789,7 @@ function renderSalesList(){
 }
 
 function newSale(){
+  if(!requirePerm('createSale', 'ليس لديك صلاحية إنشاء فواتير بيع')) return;
   saleDraft = {
     number: 'S-' + pad(db.counters.sale + 1),
     date: todayStr(),
@@ -1649,6 +2019,7 @@ function saveSale(){
   const d = saleDraft;
   if(!d) return;
   if(d._editId) return saveSaleEdit();
+  if(!requirePerm('createSale', 'ليس لديك صلاحية إنشاء فواتير بيع')) return;
   if(!d.items.length) return toast('أضف صنفًا واحدًا على الأقل','err');
 
   if(num(d.discount) < 0 || num(d.paid) < 0) return toast('الخصم والمبلغ المدفوع لا يمكن أن يكونا سالبين','err');
@@ -1689,6 +2060,7 @@ function saveSale(){
     net, paid, due,
     payMethod: d.payMethod,
     notes: d.notes,
+    createdBy: activeUserName(),
     created: nowStr()
   };
 
@@ -1755,6 +2127,7 @@ function invoiceViewHTML(s, type, rets){
         <div><span style="color:var(--muted)">${isSale?'العميل':'المورد'}:</span> <b>${esc(isSale?(s.customerName||'عميل نقدي'):(s.supplierName||'-'))}</b></div>
         <div><span style="color:var(--muted)">الهاتف:</span> ${esc(s.phone||'-')}</div>
         <div><span style="color:var(--muted)">طريقة الدفع:</span> ${esc(s.payMethod||'-')}</div>
+        ${s.createdBy ? `<div><span style="color:var(--muted)">بواسطة:</span> <b>${esc(s.createdBy)}</b></div>` : ''}
       </div>
       <div class="table-wrap">
         <table><thead><tr><th>#</th><th>الصنف</th><th>الكود</th><th>الكمية</th><th>السعر</th><th>الخصم</th><th>الإجمالي</th></tr></thead>
@@ -1777,6 +2150,7 @@ function invoiceViewHTML(s, type, rets){
 }
 
 function deleteSale(id){
+  if(!requirePerm('deleteRecords', 'ليس لديك صلاحية حذف الفواتير')) return;
   const s = db.sales.find(x=>x.id===id);
   if(!s) return;
   const rets = db.salesReturns.filter(r=>r.saleId===id);
@@ -1901,6 +2275,7 @@ function renderPurchasesList(){
 }
 
 function newPurchase(){
+  if(!requirePerm('createPurchase', 'ليس لديك صلاحية إنشاء فواتير شراء')) return;
   purchaseDraft = {
     number: 'P-' + pad(db.counters.purchase + 1),
     date: todayStr(),
@@ -2086,6 +2461,7 @@ function savePurchase(){
   const d = purchaseDraft;
   if(!d) return;
   if(d._editId) return savePurchaseEdit();
+  if(!requirePerm('createPurchase', 'ليس لديك صلاحية إنشاء فواتير شراء')) return;
   if(!d.items.length) return toast('أضف صنفًا واحدًا على الأقل','err');
   if(num(d.discount) < 0 || num(d.paid) < 0) return toast('الخصم والمبلغ المدفوع لا يمكن أن يكونا سالبين','err');
   for(const it of d.items){
@@ -2104,7 +2480,7 @@ function savePurchase(){
     phone: d.phone.trim(),
     items: d.items.map(it=>({...it})),
     discount: num(d.discount), net, paid, due: net-paid,
-    payMethod: d.payMethod, notes: d.notes, created: nowStr()
+    payMethod: d.payMethod, notes: d.notes, createdBy: activeUserName(), created: nowStr()
   };
 
   purchase.items.forEach(it => {
@@ -2148,6 +2524,7 @@ function viewPurchase(id){
 }
 
 function deletePurchase(id){
+  if(!requirePerm('deleteRecords', 'ليس لديك صلاحية حذف الفواتير')) return;
   const p = db.purchases.find(x=>x.id===id);
   if(!p) return;
   const rets = db.purchaseReturns.filter(r=>r.purchaseId===id);
@@ -2262,6 +2639,7 @@ function renderSalesReturns(){
 }
 
 function newSalesReturn(){
+  if(!requirePerm('viewSalesReturns', 'ليس لديك صلاحية مرتجع البيع')) return;
   if(!db.sales.length) return toast('لا توجد فواتير بيع لعمل مرتجع','warn');
   const opts = db.sales.slice().reverse().map(s=>`<option value="${s.id}">${esc(s.number)} — ${esc(s.customerName)} — ${arDate(dateOnly(s.date))} — ${fmt(saleNet(s))} ${CUR}</option>`).join('');
   showModal('اختيار فاتورة البيع الأصلية', `
@@ -2392,6 +2770,7 @@ function saveSalesReturn(){
   const d = srDraft;
   if(!d) return;
   if(d._editId) return saveSalesReturnEdit();
+  if(!requirePerm('viewSalesReturns', 'ليس لديك صلاحية مرتجع البيع')) return;
   const s = db.sales.find(x=>x.id===d.saleId);
   if(!s) return toast('فاتورة البيع الأصلية غير موجودة','err');
   const items = d.items.filter(it => num(it.qty) > 0);
@@ -2423,7 +2802,7 @@ function saveSalesReturn(){
     id: uid(), number: nextSRNo(), date: d.date + ' ' + nowStr().slice(11),
     saleId: d.saleId, customerName: s.customerName,
     items: finalItems, total, costTotal, profit, refund: !!d.refund,
-    notes: d.notes, created: nowStr()
+    notes: d.notes, createdBy: activeUserName(), created: nowStr()
   };
 
   finalItems.forEach(it => {
@@ -2490,6 +2869,7 @@ function printSalesReturn(id){
 }
 
 function deleteSalesReturn(id){
+  if(!requirePerm('deleteRecords', 'ليس لديك صلاحية حذف المرتجعات')) return;
   const r = db.salesReturns.find(x=>x.id===id);
   if(!r) return;
   confirmDialog(`سيتم حذف المرتجع ${r.number} وخصم الكميات من المخزون مرة أخرى. هل أنت متأكد؟`, ()=>{
@@ -2550,6 +2930,7 @@ function renderPurchaseReturns(){
 
 let prDraft = null;
 function newPurchaseReturn(){
+  if(!requirePerm('viewPurchaseReturns', 'ليس لديك صلاحية مرتجع الشراء')) return;
   if(!db.purchases.length) return toast('لا توجد فواتير شراء','warn');
   const opts = db.purchases.slice().reverse().map(p=>`<option value="${p.id}">${esc(p.number)} — ${esc(p.supplierName)} — ${arDate(dateOnly(p.date))} — ${fmt(purchaseNet(p))} ${CUR}</option>`).join('');
   showModal('اختيار فاتورة الشراء الأصلية', `
@@ -2667,6 +3048,7 @@ function savePurchaseReturn(){
   const d = prDraft;
   if(!d) return;
   if(d._editId) return savePurchaseReturnEdit();
+  if(!requirePerm('viewPurchaseReturns', 'ليس لديك صلاحية مرتجع الشراء')) return;
   const p = db.purchases.find(x=>x.id===d.purchaseId);
   if(!p) return toast('فاتورة الشراء الأصلية غير موجودة','err');
   const items = d.items.filter(it => num(it.qty) > 0);
@@ -2695,7 +3077,7 @@ function savePurchaseReturn(){
   const ret = {
     id: uid(), number: nextPRNo(), date: d.date + ' ' + nowStr().slice(11),
     purchaseId: d.purchaseId, supplierName: p.supplierName,
-    items: finalItems, total, refund: !!d.refund, notes: d.notes, created: nowStr()
+    items: finalItems, total, refund: !!d.refund, notes: d.notes, createdBy: activeUserName(), created: nowStr()
   };
 
   finalItems.forEach(it => {
@@ -2756,6 +3138,7 @@ function printPurchaseReturn(id){
 }
 
 function deletePurchaseReturn(id){
+  if(!requirePerm('deleteRecords', 'ليس لديك صلاحية حذف المرتجعات')) return;
   const r = db.purchaseReturns.find(x=>x.id===id);
   if(!r) return;
   confirmDialog(`سيتم حذف المرتجع ${r.number} وإرجاع الكميات إلى المخزون. هل أنت متأكد؟`, ()=>{
@@ -2832,6 +3215,7 @@ function renderCustomers(){
 }
 
 function customerForm(id){
+  if(!requirePerm('manageCustomers', 'ليس لديك صلاحية إدارة العملاء')) return;
   const c = id ? db.customers.find(x=>x.id===id) : null;
   const d = c || {name:'', phone:'', address:'', notes:''};
   showModal(c?'تعديل عميل':'إضافة عميل جديد', `
@@ -2847,6 +3231,7 @@ function customerForm(id){
 }
 
 function saveCustomer(id){
+  if(!requirePerm('manageCustomers', 'ليس لديك صلاحية إدارة العملاء')) return;
   const name = $('#c_name').value.trim();
   if(!name) return toast('أدخل اسم العميل','err');
   const data = {name, phone: $('#c_phone').value.trim(), address: $('#c_addr').value.trim(), notes: $('#c_notes').value.trim()};
@@ -2856,6 +3241,7 @@ function saveCustomer(id){
 }
 
 function deleteCustomer(id){
+  if(!requirePerm('manageCustomers', 'ليس لديك صلاحية حذف العملاء') || !requirePerm('deleteRecords', 'ليس لديك صلاحية الحذف')) return;
   const c = db.customers.find(x=>x.id===id);
   if(!c) return;
   const st = customerStats(id);
@@ -2866,6 +3252,7 @@ function deleteCustomer(id){
 }
 
 function customerPayment(id){
+  if(!requirePerm('manageCustomers', 'ليس لديك صلاحية تسجيل تحصيلات العملاء')) return;
   const c = db.customers.find(x=>x.id===id);
   if(!c) return;
   const st = customerStats(id);
@@ -2881,6 +3268,7 @@ function customerPayment(id){
 }
 
 function saveCustomerPayment(id){
+  if(!requirePerm('manageCustomers', 'ليس لديك صلاحية تسجيل تحصيلات العملاء')) return;
   const amt = num($('#pay_amt').value);
   if(amt <= 0) return toast('أدخل مبلغًا صحيحًا','err');
   if(amt > Math.max(0,customerStats(id).remaining)+0.005) return toast('الدفعة أكبر من المديونية المستحقة','err');
@@ -3053,6 +3441,7 @@ function renderSuppliers(){
 }
 
 function supplierForm(id){
+  if(!requirePerm('manageSuppliers', 'ليس لديك صلاحية إدارة الموردين')) return;
   const s = id ? db.suppliers.find(x=>x.id===id) : null;
   const d = s || {name:'', phone:'', address:'', notes:''};
   showModal(s?'تعديل مورد':'إضافة مورد جديد', `
@@ -3068,6 +3457,7 @@ function supplierForm(id){
 }
 
 function saveSupplier(id){
+  if(!requirePerm('manageSuppliers', 'ليس لديك صلاحية إدارة الموردين')) return;
   const name = $('#s_name').value.trim();
   if(!name) return toast('أدخل اسم المورد','err');
   const data = {name, phone: $('#s_phone').value.trim(), address: $('#s_addr').value.trim(), notes: $('#s_notes').value.trim()};
@@ -3077,6 +3467,7 @@ function saveSupplier(id){
 }
 
 function deleteSupplier(id){
+  if(!requirePerm('manageSuppliers', 'ليس لديك صلاحية حذف الموردين') || !requirePerm('deleteRecords', 'ليس لديك صلاحية الحذف')) return;
   const s = db.suppliers.find(x=>x.id===id);
   if(!s) return;
   confirmDialog(`سيتم حذف المورد "${s.name}". هل أنت متأكد؟`, ()=>{
@@ -3086,6 +3477,7 @@ function deleteSupplier(id){
 }
 
 function supplierPayment(id){
+  if(!requirePerm('manageSuppliers', 'ليس لديك صلاحية تسجيل دفعات الموردين')) return;
   const s = db.suppliers.find(x=>x.id===id);
   if(!s) return;
   const st = supplierStats(id);
@@ -3101,6 +3493,7 @@ function supplierPayment(id){
 }
 
 function saveSupplierPayment(id){
+  if(!requirePerm('manageSuppliers', 'ليس لديك صلاحية تسجيل دفعات الموردين')) return;
   const amt = num($('#spay_amt').value);
   if(amt <= 0) return toast('أدخل مبلغًا صحيحًا','err');
   if(amt > Math.max(0,supplierStats(id).remaining)+0.005) return toast('الدفعة أكبر من المستحق للمورد','err');
@@ -3282,6 +3675,7 @@ function exportExpensesCSV(){
 }
 
 function expenseForm(id){
+  if(!requirePerm('manageExpenses', 'ليس لديك صلاحية إدارة المصروفات')) return;
   const e = id ? db.expenses.find(x=>x.id===id) : null;
   const types = getExpenseTypes();
   const d = e || {date: todayStr(), type: types[types.length-1] || 'مصروفات أخرى', amount:'', desc:'', notes:''};
@@ -3301,6 +3695,7 @@ function expenseForm(id){
 }
 
 function saveExpense(id){
+  if(!requirePerm('manageExpenses', 'ليس لديك صلاحية إدارة المصروفات')) return;
   const amt = num($('#e_amt').value);
   if(amt <= 0) return toast('أدخل مبلغًا صحيحًا','err');
   const data = {
@@ -3326,6 +3721,7 @@ function saveExpense(id){
 }
 
 function deleteExpense(id){
+  if(!requirePerm('manageExpenses', 'ليس لديك صلاحية حذف المصروفات') || !requirePerm('deleteRecords', 'ليس لديك صلاحية الحذف')) return;
   const e = db.expenses.find(x=>x.id===id);
   if(!e) return;
   confirmDialog(`سيتم حذف المصروف "${e.type}" بقيمة ${fmt(e.amount)} ${CUR}. هل أنت متأكد؟`, ()=>{
@@ -3397,6 +3793,7 @@ function renderTreasury(){
 }
 
 function manualTreasury(){
+  if(!requirePerm('manualTreasury', 'ليس لديك صلاحية إضافة حركات خزنة يدوية')) return;
   showModal('إضافة حركة مالية يدوية', `
     <div class="form-grid">
       <div class="field"><label>النوع</label>
@@ -3416,6 +3813,7 @@ function manualTreasury(){
 }
 
 function saveManualTreasury(){
+  if(!requirePerm('manualTreasury', 'ليس لديك صلاحية إضافة حركات خزنة يدوية')) return;
   const amt = num($('#t_amt').value);
   if(amt <= 0) return toast('أدخل مبلغًا صحيحًا','err');
   db.treasury.push({
@@ -3427,6 +3825,7 @@ function saveManualTreasury(){
 }
 
 function deleteTreasury(id){
+  if(!requirePerm('manualTreasury', 'ليس لديك صلاحية حذف حركات الخزنة') || !requirePerm('deleteRecords', 'ليس لديك صلاحية الحذف')) return;
   confirmDialog('سيتم حذف هذه الحركة المالية. هل أنت متأكد؟', ()=>{
     db.treasury = db.treasury.filter(t=>t.id!==id);
     save(); render(); toast('تم الحذف','ok');
@@ -3531,7 +3930,7 @@ function renderDailyClosing(){
     <div class="stat r"><div class="lbl">مرتجعات البيع (${z.sRets.length})</div><div class="val">${fmt(z.srTotal)} ${CUR}</div></div>
     <div class="stat r"><div class="lbl">مصروفات اليوم (${z.exps.length})</div><div class="val">${fmt(z.expTotal)} ${CUR}</div></div>
     <div class="stat o"><div class="lbl">المشتريات / دفعات الموردين</div><div class="val">${fmt(z.purchPaid + z.supPay)} ${CUR}</div></div>
-    <div class="stat p"><div class="lbl">صافي ربح اليوم (تقديري)</div><div class="val ${z.netProfit>=0?'pos':'neg'}">${fmt(z.netProfit)} ${CUR}</div></div>
+    ${hasPerm('viewProfits') ? `<div class="stat p"><div class="lbl">صافي ربح اليوم (تقديري)</div><div class="val ${z.netProfit>=0?'pos':'neg'}">${fmt(z.netProfit)} ${CUR}</div></div>` : ''}
   </div>
 
   <div class="card" style="border:2px solid var(--primary)">
@@ -3607,7 +4006,7 @@ function printDailyClosing(ds){
       <div><b>مرتجعات البيع:</b> ${fmt(z.srTotal)} ${CUR} (نقدي: ${fmt(z.srRefund)})</div>
       <div><b>إجمالي المصروفات:</b> ${fmt(z.expTotal)} ${CUR}</div>
       <div><b>مدفوع مشتريات وموردين:</b> ${fmt(z.purchPaid + z.supPay)} ${CUR}</div>
-      <div><b>صافي ربح اليوم (تقديري):</b> ${fmt(z.netProfit)} ${CUR}</div>
+      ${hasPerm('viewProfits') ? `<div><b>صافي ربح اليوم (تقديري):</b> ${fmt(z.netProfit)} ${CUR}</div>` : ''}
     </div>
     ${expRows ? `<h3 style="margin:10px 0 6px;font-size:13px;color:#1e3a8a">تفصيل مصروفات اليوم</h3>
     <table><thead><tr><th>النوع</th><th>المبلغ</th></tr></thead><tbody>${expRows}</tbody></table>` : ''}
@@ -3639,7 +4038,7 @@ function shareDailyClosingWA(ds){
     `داخل الخزنة: +${fmt(z.cashIn)} ${CUR}`,
     `خارج الخزنة: -${fmt(z.cashOut)} ${CUR}`,
     `*المفروض في الدرج: ${fmt(z.closingDrawer)} ${CUR}*`,
-    `صافي ربح اليوم (تقديري): ${fmt(z.netProfit)} ${CUR}`
+    hasPerm('viewProfits') ? `صافي ربح اليوم (تقديري): ${fmt(z.netProfit)} ${CUR}` : ''
   ].filter(Boolean);
   openWhatsApp('', lines.join('\n'));
 }
@@ -3649,10 +4048,14 @@ function shareDailyClosingWA(ds){
    ========================================================================== */
 function renderReports(){
   const tabs = [
-    ['sales','📈 تقرير المبيعات'], ['purchases','📥 تقرير المشتريات'],
-    ['inventory','📦 تقرير المخزون'], ['profit','💰 الأرباح والخسائر'],
-    ['search','🔍 البحث في الفواتير'], ['charts','📊 الرسوم البيانية']
-  ];
+    hasPerm('viewSales') ? ['sales','📈 تقرير المبيعات'] : null,
+    hasPerm('viewPurchases') ? ['purchases','📥 تقرير المشتريات'] : null,
+    hasPerm('viewProducts') ? ['inventory','📦 تقرير المخزون'] : null,
+    hasPerm('viewProfits') ? ['profit','💰 الأرباح والخسائر'] : null,
+    ['search','🔍 البحث في الفواتير'],
+    hasPerm('viewProfits') ? ['charts','📊 الرسوم البيانية'] : null
+  ].filter(Boolean);
+  if(!tabs.some(t => t[0] === state.reportTab)) state.reportTab = tabs[0] ? tabs[0][0] : 'search';
   return `
   <div class="page-head">
     <div><h2>📈 التقارير</h2><span class="sub">تقارير تفصيلية عن الحركة التجارية</span></div>
@@ -3856,6 +4259,7 @@ function reportPurchases(from, to){
 
 /* ---------- تقرير المخزون ---------- */
 function reportInventory(){
+  const canCost = hasPerm('viewCostPrices');
   const prods = db.products.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'));
   const totalCost = prods.reduce((a,p)=> a+num(p.qty)*num(p.costPrice),0);
   const totalSale = prods.reduce((a,p)=> a+num(p.qty)*num(p.salePrice),0);
@@ -3865,11 +4269,11 @@ function reportInventory(){
   return `
   <div class="stats-grid">
     <div class="stat a"><div class="lbl">عدد الأصناف</div><div class="val">${fmtInt(prods.length)}</div></div>
-    <div class="stat g"><div class="lbl">قيمة المخزون بالتكلفة</div><div class="val">${fmt(totalCost)}</div></div>
+    ${canCost ? `<div class="stat g"><div class="lbl">قيمة المخزون بالتكلفة</div><div class="val">${fmt(totalCost)}</div></div>` : ''}
     <div class="stat p"><div class="lbl">قيمة المخزون بسعر البيع</div><div class="val">${fmt(totalSale)}</div></div>
     <div class="stat o"><div class="lbl">أصناف منخفضة</div><div class="val">${fmtInt(low.length)}</div></div>
     <div class="stat r"><div class="lbl">أصناف نفدت</div><div class="val">${fmtInt(out.length)}</div></div>
-    <div class="stat g"><div class="lbl">الربح المتوقع</div><div class="val">${fmt(totalSale-totalCost)}</div></div>
+    ${(canCost && hasPerm('viewProfits')) ? `<div class="stat g"><div class="lbl">الربح المتوقع</div><div class="val">${fmt(totalSale-totalCost)}</div></div>` : ''}
   </div>
 
   ${low.length||out.length ? `<div class="alert warn"><span style="font-size:18px">⚠️</span><div>
@@ -3881,27 +4285,28 @@ function reportInventory(){
     <h3>تفاصيل المخزون</h3>
     <div class="table-wrap"><table>
       <thead><tr><th>الكود</th><th>الصنف</th><th>التصنيف</th><th>الكمية</th><th>الحد الأدنى</th>
-      <th>سعر الشراء</th><th>سعر البيع</th><th>قيمة التكلفة</th><th>قيمة البيع</th><th>الحالة</th></tr></thead>
+      ${canCost?'<th>سعر الشراء</th>':''}<th>سعر البيع</th>${canCost?'<th>قيمة التكلفة</th>':''}<th>قيمة البيع</th><th>الحالة</th></tr></thead>
       <tbody>${prods.map(p=>{
         const isOut = num(p.qty) <= 0, isLow = num(p.qty) <= num(p.minQty);
         return `<tr class="${isLow?'low':''}">
           <td>${esc(p.code)}</td><td>${esc(p.name)}</td><td>${esc(p.category||'-')}</td>
           <td><b>${fmtInt(p.qty)}</b></td><td>${fmtInt(p.minQty)}</td>
-          <td>${fmt(p.costPrice)}</td><td>${fmt(p.salePrice)}</td>
-          <td>${fmt(num(p.qty)*num(p.costPrice))}</td>
+          ${canCost?`<td>${fmt(p.costPrice)}</td>`:''}<td>${fmt(p.salePrice)}</td>
+          ${canCost?`<td>${fmt(num(p.qty)*num(p.costPrice))}</td>`:''}
           <td>${fmt(num(p.qty)*num(p.salePrice))}</td>
           <td>${isOut?'<span class="badge r">نفد</span>':isLow?'<span class="badge o">منخفض</span>':'<span class="badge g">متوفر</span>'}</td>
         </tr>`;
       }).join('') || '<tr><td colspan="10"><div class="empty">لا توجد أصناف</div></td></tr>'}</tbody>
       <tfoot><tr style="background:#f8fafc;font-weight:800">
-        <td colspan="7">الإجمالي</td>
-        <td>${fmt(totalCost)}</td><td>${fmt(totalSale)}</td><td></td></tr></tfoot>
+        <td colspan="${canCost?7:6}">الإجمالي</td>
+        ${canCost?`<td>${fmt(totalCost)}</td>`:''}<td>${fmt(totalSale)}</td><td></td></tr></tfoot>
     </table></div>
   </div>`;
 }
 
 /* ---------- تقرير الأرباح والخسائر ---------- */
 function reportProfit(from, to){
+  if(!hasPerm('viewProfits')) return '<div class="alert danger">ليس لديك صلاحية عرض تقارير الأرباح والخسائر.</div>';
   const sales = db.sales.filter(s => inRange(dateOnly(s.date), from, to));
   const rets  = db.salesReturns.filter(r => inRange(dateOnly(r.date), from, to));
   const exps  = db.expenses.filter(e => inRange(dateOnly(e.date), from, to));
@@ -4187,6 +4592,7 @@ function printCurrentReport(){
 }
 
 function exportCurrentReportCSV(){
+  if(state.reportTab === 'profit' && !hasPerm('viewProfits')) return toast('ليس لديك صلاحية تصدير تقرير الأرباح','err');
   const from = state.reportFrom, to = state.reportTo;
   if(state.reportTab === 'sales'){
     const sales = db.sales.filter(s => inRange(dateOnly(s.date), from, to));
@@ -4277,6 +4683,8 @@ function renderSettings(){
     </div>
   </div>
 
+  ${renderUsersSettingsCard()}
+
   <div class="card">
     <h3>✏️ تعديل الفواتير</h3>
     <div class="alert info">زرار «✏️ تعديل» موجود على كل فاتورة (بيع، شراء، مرتجع بيع، مرتجع شراء) وفي كشوف العملاء والموردين وفي البحث العام. بيفتح نفس شاشة الإضافة مليانة ببيانات الفاتورة، وعند الحفظ بيتشال أثر الفاتورة القديمة من المخزون والخزنة ورصيد العميل/المورد ويتحسب الأثر الجديد.</div>
@@ -4333,7 +4741,7 @@ function renderSettings(){
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn green" onclick="exportBackup()">⬇️ تصدير نسخة احتياطية (JSON)</button>
-      <button class="btn outline" onclick="document.getElementById('importFile').click()">⬆️ استيراد نسخة احتياطية</button>
+      ${isManager() ? `<button class="btn outline" onclick="document.getElementById('importFile').click()">⬆️ استيراد نسخة احتياطية</button>` : ''}
       <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importBackup(this)">
     </div>
   </div>
@@ -4353,14 +4761,14 @@ function renderSettings(){
     </div>
   </div>
 
-  <div class="card" style="border-color:#fecaca">
+  ${isManager() ? `<div class="card" style="border-color:#fecaca">
     <h3 style="color:var(--danger)">⚠️ منطقة الخطر</h3>
     <div class="alert danger">جميع العمليات هنا لا يمكن التراجع عنها. تأكد من أخذ نسخة احتياطية أولاً.</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn red" onclick="clearAllData()">🗑️ مسح جميع البيانات</button>
       <button class="btn orange" onclick="clearInvoicesOnly()">🧾 مسح الفواتير فقط (الإبقاء على المنتجات)</button>
     </div>
-  </div>
+  </div>` : ''}
 
   <div class="card">
     <h3>ℹ️ عن البرنامج</h3>
@@ -4375,6 +4783,7 @@ function renderSettings(){
 }
 
 function addExpenseType(){
+  if(!requirePerm('viewSettings', 'ليس لديك صلاحية تعديل الإعدادات')) return;
   const inp = $('#newExpType');
   const val = (inp ? inp.value : '').trim();
   if(!val) return toast('اكتب اسم نوع المصروف أولاً','warn');
@@ -4384,6 +4793,7 @@ function addExpenseType(){
   save(); render(); toast('تمت إضافة نوع المصروف','ok');
 }
 function removeExpenseType(idx){
+  if(!requirePerm('viewSettings', 'ليس لديك صلاحية تعديل الإعدادات')) return;
   const list = getExpenseTypes();
   if(list.length <= 1) return toast('يجب الاحتفاظ بنوع مصروف واحد على الأقل','warn');
   list.splice(idx, 1);
@@ -4391,13 +4801,195 @@ function removeExpenseType(idx){
   save(); render(); toast('تم حذف نوع المصروف','ok');
 }
 function resetExpenseTypes(){
+  if(!requirePerm('viewSettings', 'ليس لديك صلاحية تعديل الإعدادات')) return;
   confirmDialog('سيتم استعادة قائمة أنواع المصروفات الافتراضية. هل أنت متأكد؟', ()=>{
     db.settings.expenseTypes = DEFAULT_EXPENSE_TYPES.slice();
     save(); render(); toast('تمت استعادة الأنواع الافتراضية','ok');
   });
 }
 
+function renderUsersSettingsCard(){
+  ensureUsers();
+  if(!isManager()){
+    return `<div class="card"><h3>👥 المستخدمون والصلاحيات</h3>
+      <div class="alert warn">إدارة المستخدمين وتوزيع الصلاحيات متاحة لحساب <b>المدير</b> فقط.</div></div>`;
+  }
+  const rows = db.users.map(u => {
+    const isMgr = u.role === 'manager';
+    const grantedCount = isMgr ? ALL_PERM_KEYS.length : ALL_PERM_KEYS.filter(k => u.perms && u.perms[k]).length;
+    const isSelf = currentUser && currentUser.id === u.id;
+    return `<tr>
+      <td><b>${isMgr ? '👑 ' : '👤 '}${esc(u.name)}</b>${isSelf ? ' <span class="badge b">أنت</span>' : ''}${u.isDefaultPin ? ' <span class="badge o">كود افتراضي</span>' : ''}</td>
+      <td>${esc(u.jobTitle || (isMgr ? 'مدير النظام' : 'موظف'))}</td>
+      <td><span class="badge ${isMgr ? 'b' : 'gray'}">${isMgr ? 'مدير' : 'موظف'}</span></td>
+      <td><b>${grantedCount} / ${ALL_PERM_KEYS.length}</b> صلاحية</td>
+      <td><span class="badge ${u.active !== false ? 'g' : 'r'}">${u.active !== false ? 'نشط' : 'موقوف'}</span></td>
+      <td style="white-space:nowrap">
+        <button class="btn xs outline" onclick="userForm('${u.id}')">تعديل / صلاحيات</button>
+        ${!isSelf ? `<button class="btn xs ${u.active !== false ? 'orange' : 'green'}" onclick="toggleUserActive('${u.id}')">${u.active !== false ? 'إيقاف' : 'تفعيل'}</button>` : ''}
+        ${!isSelf ? `<button class="btn xs red" onclick="deleteUser('${u.id}')">حذف</button>` : ''}
+      </td>
+    </tr>`;
+  }).join('');
+
+  return `
+  <div class="card" style="border-color:#bfdbfe">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <h3 style="margin:0">👥 المستخدمون والصلاحيات</h3>
+      <button class="btn green" onclick="userForm()">＋ إضافة موظف / مدير</button>
+    </div>
+    <div class="alert info">أضف حسابًا لكل موظف برقم سري (PIN) ووزّع عليه الصلاحيات حسب وظيفته باستخدام القوالب الجاهزة (كاشير، أمين مخزن، محاسب...) أو بتخصيص كل صلاحية يدويًا.</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>الاسم</th><th>الوظيفة</th><th>النوع</th><th>الصلاحيات</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+  </div>`;
+}
+
+function userForm(id){
+  if(!isManager()) return toast('إدارة المستخدمين متاحة للمدير فقط','err');
+  ensureUsers();
+  const u = id ? db.users.find(x => x.id === id) : null;
+  const isMgr = u ? u.role === 'manager' : false;
+  const perms = isMgr ? fullPermsObj() : (u ? Object.assign(emptyPermsObj(), u.perms || {}) : buildPerms(ROLE_PRESETS.cashier.perms));
+  const presetBtns = Object.entries(ROLE_PRESETS).map(([k, p]) =>
+    `<button type="button" class="btn xs outline" onclick="applyUserPreset('${k}')">${esc(p.label)}</button>`
+  ).join('');
+
+  showModal(u ? `تعديل حساب — ${u.name}` : 'إضافة مستخدم جديد', `
+    <div class="form-grid" style="margin-bottom:12px">
+      <div class="field"><label>اسم المستخدم *</label><input id="u_name" value="${esc(u ? u.name : '')}" placeholder="مثال: أحمد محمد"></div>
+      <div class="field"><label>المسمى الوظيفي</label><input id="u_job" value="${esc(u ? (u.jobTitle||'') : 'كاشير')}" placeholder="مثال: كاشير / أمين مخزن / محاسب"></div>
+      <div class="field"><label>نوع الحساب</label>
+        <select id="u_role" onchange="onUserRoleChange(this.value)">
+          <option value="employee" ${!isMgr?'selected':''}>موظف (بصلاحيات محددة)</option>
+          <option value="manager" ${isMgr?'selected':''}>مدير (كل الصلاحيات دائمًا)</option>
+        </select>
+      </div>
+      <div class="field"><label>${u ? 'الرقم السري PIN (اتركه فارغًا للإبقاء على الحالي)' : 'الرقم السري PIN *'}</label>
+        <input id="u_pin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="${u ? '•••• (بدون تغيير)' : 'مثال: 1234'}">
+      </div>
+    </div>
+
+    <div id="u_perms_section" style="${isMgr ? 'display:none' : ''}">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+        <span style="font-size:12px;font-weight:700;color:var(--muted)">قوالب جاهزة حسب الوظيفة:</span>
+        ${presetBtns}
+        <button type="button" class="btn xs green" onclick="toggleAllUserPerms(true)">تحديد الكل</button>
+        <button type="button" class="btn xs ghost" onclick="toggleAllUserPerms(false)">إلغاء الكل</button>
+      </div>
+      ${PERMISSION_GROUPS.map(g => `
+        <div class="perm-group">
+          <h4>${g.title}</h4>
+          <div class="perm-grid">
+            ${g.items.map(([k, lbl]) => `
+              <label class="perm-item">
+                <input type="checkbox" data-perm-key="${k}" ${perms[k] ? 'checked' : ''}>
+                <span>${esc(lbl)}</span>
+              </label>`).join('')}
+          </div>
+        </div>`).join('')}
+    </div>
+    <div id="u_mgr_note" class="alert info" style="${isMgr ? '' : 'display:none'}">حساب <b>المدير</b> يملك جميع الصلاحيات تلقائيًا ويمكنه إدارة الموظفين وتعديل الإعدادات.</div>`,
+    `<button class="btn green" onclick="saveUser(${u ? `'${u.id}'` : 'null'})">💾 حفظ الحساب</button>
+     <button class="btn ghost" onclick="closeModal()">إلغاء</button>`);
+  setTimeout(() => { const el = $('#u_name'); if(el) el.focus(); }, 60);
+}
+
+function onUserRoleChange(role){
+  const isMgr = role === 'manager';
+  const ps = $('#u_perms_section'); if(ps) ps.style.display = isMgr ? 'none' : '';
+  const mn = $('#u_mgr_note'); if(mn) mn.style.display = isMgr ? '' : 'none';
+}
+function applyUserPreset(key){
+  const preset = ROLE_PRESETS[key];
+  if(!preset) return;
+  const set = new Set(preset.perms);
+  $$('[data-perm-key]').forEach(cb => { cb.checked = set.has(cb.dataset.permKey); });
+  const job = $('#u_job'); if(job) job.value = preset.label;
+  toast(`تم تطبيق صلاحيات قالب: ${preset.label}`, 'ok', 1800);
+}
+function toggleAllUserPerms(val){
+  $$('[data-perm-key]').forEach(cb => { cb.checked = !!val; });
+}
+
+function saveUser(id){
+  if(!isManager()) return toast('إدارة المستخدمين متاحة للمدير فقط','err');
+  ensureUsers();
+  const name = ($('#u_name')?.value || '').trim();
+  const jobTitle = ($('#u_job')?.value || '').trim();
+  const role = $('#u_role')?.value === 'manager' ? 'manager' : 'employee';
+  const pin = ($('#u_pin')?.value || '').trim();
+  if(!name) return toast('أدخل اسم المستخدم','err');
+
+  const existing = id ? db.users.find(x => x.id === id) : null;
+  if(!existing && pin.length < 4) return toast('الرقم السري (PIN) يجب أن يكون 4 أرقام/حروف على الأقل','err');
+  if(existing && pin && pin.length < 4) return toast('الرقم السري الجديد يجب أن يكون 4 أرقام/حروف على الأقل','err');
+
+  const perms = role === 'manager' ? fullPermsObj() : emptyPermsObj();
+  if(role !== 'manager'){
+    $$('[data-perm-key]').forEach(cb => { perms[cb.dataset.permKey] = !!cb.checked; });
+  }
+
+  if(existing){
+    // لا تسمح بتحويل آخر مدير نشط إلى موظف
+    if(existing.role === 'manager' && role !== 'manager'){
+      const otherMgr = db.users.some(x => x.id !== existing.id && x.role === 'manager' && x.active !== false);
+      if(!otherMgr) return toast('يجب وجود مدير نشط واحد على الأقل في النظام','err');
+    }
+    existing.name = name;
+    existing.jobTitle = jobTitle || (role === 'manager' ? 'مدير النظام' : 'موظف');
+    existing.role = role;
+    existing.perms = perms;
+    if(pin){
+      existing.pinHash = hashPin(pin, existing.id);
+      existing.isDefaultPin = false;
+      if(existing.id === 'u_manager') db.settings.managerPin = pin;
+    }
+    if(currentUser && currentUser.id === existing.id) currentUser = existing;
+    toast('تم تحديث بيانات وصلاحيات الحساب','ok');
+  } else {
+    const nid = 'u_' + uid();
+    db.users.push({
+      id: nid, name, jobTitle: jobTitle || (role === 'manager' ? 'مدير النظام' : 'موظف'),
+      role, active: true, pinHash: hashPin(pin, nid), isDefaultPin: false,
+      perms, createdAt: nowStr()
+    });
+    toast('تمت إضافة المستخدم بنجاح','ok');
+  }
+  save(); closeModal(); render();
+}
+
+function toggleUserActive(id){
+  if(!isManager()) return toast('متاح للمدير فقط','err');
+  const u = db.users.find(x => x.id === id);
+  if(!u) return;
+  if(currentUser && currentUser.id === id) return toast('لا يمكنك إيقاف حسابك الحالي','warn');
+  if(u.active !== false && u.role === 'manager'){
+    const otherMgr = db.users.some(x => x.id !== u.id && x.role === 'manager' && x.active !== false);
+    if(!otherMgr) return toast('يجب وجود مدير نشط واحد على الأقل','err');
+  }
+  u.active = (u.active === false);
+  save(); render(); toast(u.active ? 'تم تفعيل الحساب' : 'تم إيقاف الحساب','ok');
+}
+
+function deleteUser(id){
+  if(!isManager()) return toast('متاح للمدير فقط','err');
+  const u = db.users.find(x => x.id === id);
+  if(!u) return;
+  if(currentUser && currentUser.id === id) return toast('لا يمكنك حذف حسابك الحالي','warn');
+  if(u.role === 'manager'){
+    const otherMgr = db.users.some(x => x.id !== u.id && x.role === 'manager' && x.active !== false);
+    if(!otherMgr) return toast('يجب وجود مدير نشط واحد على الأقل','err');
+  }
+  confirmDialog(`هل أنت متأكد من حذف حساب "${u.name}"؟`, () => {
+    db.users = db.users.filter(x => x.id !== id);
+    save(); render(); toast('تم حذف الحساب','ok');
+  });
+}
+
 function exportBackup(){
+  if(!requirePerm('exportData', 'ليس لديك صلاحية تصدير النسخة الاحتياطية')) return;
   const data = JSON.stringify(db, null, 2);
   const blob = new Blob([data], {type:'application/json;charset=utf-8'});
   const url = URL.createObjectURL(blob);
@@ -4410,6 +5002,7 @@ function exportBackup(){
 }
 
 function importBackup(input){
+  if(!isManager()) return toast('استيراد النسخة الاحتياطية متاح للمدير فقط','err');
   const file = input.files && input.files[0];
   if(!file) return;
   const reader = new FileReader();
@@ -4442,6 +5035,7 @@ function importBackup(input){
 }
 
 function clearAllData(){
+  if(!isManager()) return toast('مسح البيانات متاح للمدير فقط','err');
   confirmDialog('سيتم مسح جميع البيانات نهائيًا (المنتجات، الفواتير، العملاء، الموردين، الخزنة، كل شيء). لا يمكن التراجع! هل أنت متأكد تمامًا؟', ()=>{
     confirmDialog('تأكيد أخير: هل تريد بالفعل حذف كل شيء؟ يُنصح بأخذ نسخة احتياطية أولاً.', ()=>{
       localStorage.removeItem(LS_KEY);
@@ -4457,6 +5051,7 @@ function clearAllData(){
 }
 
 function clearInvoicesOnly(){
+  if(!isManager()) return toast('مسح الفواتير متاح للمدير فقط','err');
   confirmDialog('سيتم مسح جميع فواتير البيع والشراء والمرتجعات والحركات المالية، مع الإبقاء على المنتجات والعملاء والموردين. هل أنت متأكد؟', ()=>{
     db.sales = []; db.purchases = []; db.salesReturns = []; db.purchaseReturns = [];
     db.treasury = []; db.payments = [];
@@ -4486,6 +5081,7 @@ function printHeader(subtitle){
 }
 
 function printHTML(title, body){
+  if(!requirePerm('printShare', 'ليس لديك صلاحية الطباعة')) return;
   const old = document.getElementById('printFrame');
   if(old) old.remove();
   const f = document.createElement('iframe');
@@ -4534,6 +5130,7 @@ function printHTML(title, body){
 
 /* ---------------- THERMAL RECEIPT ENGINE (80mm / 58mm) ---------------- */
 function printThermalHTML(title, body){
+  if(!requirePerm('printShare', 'ليس لديك صلاحية الطباعة')) return;
   const w = db.settings && db.settings.receiptWidth === '58mm' ? '58mm' : '80mm';
   const old = document.getElementById('printFrame');
   if(old) old.remove();
@@ -4642,6 +5239,7 @@ function printSalesReturnReceipt(id){
    QUICK NEW PRODUCT (from purchase form)
    ========================================================================== */
 function quickNewProduct(){
+  if(!requirePerm('manageProducts', 'ليس لديك صلاحية إضافة أصناف')) return;
   showModal('إضافة صنف سريع', `
     <div class="form-grid">
       <div class="field"><label>اسم الصنف *</label><input id="qp_name"></div>
@@ -4657,6 +5255,7 @@ function quickNewProduct(){
 }
 
 function saveQuickProduct(){
+  if(!requirePerm('manageProducts', 'ليس لديك صلاحية إضافة أصناف')) return;
   const name = $('#qp_name').value.trim();
   if(!name) return toast('أدخل اسم الصنف','err');
   const code = $('#qp_code').value.trim() || nextProductCode();
@@ -4683,12 +5282,23 @@ function saveQuickProduct(){
    INIT
    ========================================================================== */
 function enterSmartAccounts(){
+  // إن لم يكن هناك مستخدم مسجل، اعرض شاشة اختيار الحساب والرقم السري
+  if(!currentUser){
+    renderUserLoginScreen();
+    const screen = document.getElementById('loginScreen');
+    if(screen) screen.hidden = false;
+    document.body.classList.add('login-locked');
+    return;
+  }
   const screen = document.getElementById('loginScreen');
   if(screen) screen.hidden = true;
   document.body.classList.remove('login-locked');
-  go('dashboard');
+  applySidebarPerms();
+  updateUserBadge();
+  go(firstAllowedPage());
 }
 function exitSmartAccounts(){
+  renderUserLoginScreen();
   const screen = document.getElementById('loginScreen');
   if(screen) screen.hidden = false;
   const modal = document.getElementById('modal');
@@ -4711,10 +5321,15 @@ function canEditInvoices(){
     toast('تعديل الفواتير غير مسموح من الإعدادات','err');
     return false;
   }
+  if(isManager()) return true;
+  if(!hasPerm('editInvoices')){
+    toast('ليس لديك صلاحية تعديل الفواتير','err');
+    return false;
+  }
   if(!s.invoiceEditManagerOnly) return true;
-  const pin = window.prompt('تعديل الفواتير متاح للمدير فقط. أدخل كود المدير:');
+  const pin = window.prompt('تعديل الفواتير يتطلب موافقة المدير. أدخل الرقم السري للمدير:');
   if(pin === null) return false;
-  if(String(pin).trim() !== String(s.managerPin || '0000')){
+  if(!verifyAnyManagerPin(pin) && String(pin).trim() !== String(s.managerPin || '0000')){
     toast('كود المدير غير صحيح','err');
     return false;
   }
@@ -4723,6 +5338,7 @@ function canEditInvoices(){
 
 function editInvoiceBtn(kind, id){
   if((db.settings || {}).allowInvoiceEdit === false) return '';
+  if(currentUser && !hasPerm('editInvoices')) return '';
   return `<button class="btn xs purple" onclick="editInvoice('${kind}','${id}')">✏️ تعديل</button>`;
 }
 
@@ -4740,14 +5356,14 @@ function invoiceEditLogHTML(inv){
   const last = inv.edits[inv.edits.length - 1];
   const lines = String(last.summary || '').split(' • ').filter(Boolean);
   return `<div class="alert info" style="margin-top:10px;font-size:12px;line-height:1.95;direction:rtl;text-align:right">
-    <div>✏️ عُدّلت هذه الفاتورة <b>${fmtInt(inv.edits.length)}</b> مرة — آخر تعديل: <b>${esc(last.at)}</b></div>
+    <div>✏️ عُدّلت هذه الفاتورة <b>${fmtInt(inv.edits.length)}</b> مرة — آخر تعديل: <b>${esc(last.at)}</b>${last.by ? ` بواسطة <b>${esc(last.by)}</b>` : ''}</div>
     ${lines.length ? `<div style="margin-top:4px;color:var(--muted)">${lines.map(l => `<div>• ${esc(l)}</div>`).join('')}</div>` : ''}
   </div>`;
 }
 
 function pushInvoiceEdit(inv, summary){
   inv.edits = inv.edits || [];
-  inv.edits.push({at: nowStr(), by: 'مستخدم البرنامج', summary: summary || 'لا تغيير في القيم'});
+  inv.edits.push({at: nowStr(), by: activeUserName(), summary: summary || 'لا تغيير في القيم'});
   inv.updated = nowStr();
 }
 
@@ -5305,13 +5921,15 @@ function init(){
      (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')){
     navigator.serviceWorker.register('./sw.js').catch(()=>{});
   }
+  // تجهيز شاشة دخول المدير والموظفين
+  renderUserLoginScreen();
 }
 
 init();
 </script>
   <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, setPersistence, browserSessionPersistence, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, setPersistence, browserLocalPersistence, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import { getFirestore, doc, setDoc, onSnapshot, enableIndexedDbPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -5333,8 +5951,8 @@ init();
   // تفعيل التخزين المؤقت للعمل بدون إنترنت
   enableIndexedDbPersistence(fsDb).catch(() => {});
 
-  // إعداد جلسة الدخول
-  setPersistence(auth, browserSessionPersistence).catch(() => {});
+  // بقاء ربط السحابة على الجهاز، بينما شاشة اختيار المدير/الموظف بالـ PIN تحمي كل دخول
+  setPersistence(auth, browserLocalPersistence).catch(() => {});
 
   function readMeta() {
     try {
@@ -5400,6 +6018,11 @@ init();
     try {
       localStorage.setItem(SYNC_KEY, rawDb);
       if (typeof load === "function") load();
+      if (typeof syncCurrentUserFromDb === "function" && typeof currentUser !== "undefined" && currentUser) {
+        syncCurrentUserFromDb();
+      } else if (typeof renderUserLoginScreen === "function") {
+        renderUserLoginScreen();
+      }
       writeMeta({ remoteUpdatedAt: remoteUpdatedAt || Date.now(), lastDeviceId: remoteDeviceId || "", pendingUpload: false });
       hasConflict = false;
       pendingRemoteData = null;
@@ -5408,16 +6031,18 @@ init();
       window.__applyingCloudData = false;
     }
 
-    if (forceRender || !hasActiveFormOrModal()) {
-      if (typeof render === "function") render();
-      if (typeof toast === "function") toast("تم تحديث البيانات من السحابة", "ok", 2200);
-    } else {
-      showSyncBanner(
-        "<b>وصلت تعديلات جديدة من جهاز آخر.</b><br>تم حفظها بأمان دون مقاطعة عملك الحالي.",
-        `<button class="btn xs outline" onclick="window.applyPendingRender()">تحديث الشاشة الآن</button>
-         <button class="btn xs ghost" onclick="document.getElementById('sync-banner')?.remove()">لاحقًا</button>`,
-        "#eff6ff", "#bfdbfe", "#1e40af"
-      );
+    if (typeof currentUser !== "undefined" && currentUser) {
+      if (forceRender || !hasActiveFormOrModal()) {
+        if (typeof render === "function") render();
+        if (typeof toast === "function") toast("تم تحديث البيانات من السحابة", "ok", 2200);
+      } else {
+        showSyncBanner(
+          "<b>وصلت تعديلات جديدة من جهاز آخر.</b><br>تم حفظها بأمان دون مقاطعة عملك الحالي.",
+          `<button class="btn xs outline" onclick="window.applyPendingRender()">تحديث الشاشة الآن</button>
+           <button class="btn xs ghost" onclick="document.getElementById('sync-banner')?.remove()">لاحقًا</button>`,
+          "#eff6ff", "#bfdbfe", "#1e40af"
+        );
+      }
     }
     setSyncStatus("🟢 متزامن", "#15803d", "آخر مزامنة: " + new Date().toLocaleTimeString("ar-EG"));
     return true;
@@ -5521,6 +6146,8 @@ init();
     if (unsubSnap) { unsubSnap(); unsubSnap = null; }
     if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
     await signOut(auth);
+    if (typeof currentUser !== "undefined") currentUser = null;
+    if (typeof updateUserBadge === "function") updateUserBadge();
     if (typeof exitSmartAccounts === "function") exitSmartAccounts();
     showLoginOverlay();
   };
@@ -5589,9 +6216,12 @@ init();
 
     if (user) {
       if (overlay) overlay.remove();
-      // الدخول مباشرة إلى البرنامج بدون شاشة دخول مزدوجة
-      if (document.body.classList.contains("login-locked") && typeof enterSmartAccounts === "function") {
-        enterSmartAccounts();
+      // عرض شاشة اختيار المدير أو الموظف وإدخال الرقم السري PIN
+      if (typeof currentUser === "undefined" || !currentUser) {
+        if (typeof renderUserLoginScreen === "function") renderUserLoginScreen();
+        const screen = document.getElementById("loginScreen");
+        if (screen) screen.hidden = false;
+        document.body.classList.add("login-locked");
       }
       setSyncStatus("🔄 جاري الاتصال...", "#1d4ed8", "جاري مزامنة البيانات مع السحابة");
 
