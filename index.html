@@ -379,6 +379,16 @@ tbody tr.low:hover{background:#fee2e2}
   color:#1e40af;border-radius:8px;padding:5px 9px;font-size:11.5px;font-weight:700;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis
 }
 .user-pill.emp{border-color:#e2e8f0;background:#f8fafc;color:#334155}
+.login-bio-opt{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12.5px;color:#334155;margin:0 0 10px;cursor:pointer;user-select:none}
+.login-bio-opt[hidden]{display:none!important}
+.login-bio-opt input{width:16px;height:16px;accent-color:#16a34a;cursor:pointer}
+.login-bio-btn{
+  width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:9px;
+  border:2px solid #16a34a;background:#f0fdf4;color:#15803d;border-radius:13px;padding:11px 16px;
+  font-size:15px;font-weight:800;cursor:pointer;transition:all .15s
+}
+.login-bio-btn[hidden]{display:none!important}
+.login-bio-btn:hover{background:#dcfce7;transform:translateY(-1px)}
 @media(max-width:520px){.user-pill{max-width:96px;font-size:10px;padding:4px 6px}}
 </style>
 </head>
@@ -394,8 +404,15 @@ tbody tr.low:hover{background:#fee2e2}
     <input id="loginPinInput" class="login-pin-input" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" onkeydown="if(event.key==='Enter'){event.preventDefault();submitUserLogin();}">
     <div id="loginPinErr" class="login-err"></div>
     <div id="loginDefaultHint" class="login-hint" hidden></div>
+    <label id="biometricEnableWrap" class="login-bio-opt" hidden>
+      <input id="loginEnableBio" type="checkbox" checked>
+      <span>👆 تفعيل الدخول بالبصمة لهذا الحساب على هذا الجهاز</span>
+    </label>
     <button class="login-enter" id="enterProgramButton" type="button" onclick="submitUserLogin()">
       <span>دخول</span><span aria-hidden="true">←</span>
+    </button>
+    <button class="login-bio-btn" id="btnBiometricLogin" type="button" onclick="loginWithBiometric()" hidden>
+      <span>👆 الدخول بالبصمة</span>
     </button>
     <button class="login-cloud-link" type="button" onclick="window.logoutCloud && window.logoutCloud()">تبديل حساب السحابة (Firebase)</button>
     <div class="devcredit">برمجة وتطوير: <span class="dc-red"><b>مركز الخبراء للبرمجة</b> <a dir="ltr" style="display:inline-block" href="https://wa.me/201202343087" target="_blank" rel="noopener noreferrer">wa.me/201202343087</a></span><br><span class="dc-blue">الوكيل شركة جلوبال <a dir="ltr" style="display:inline-block" href="https://wa.me/201119498527" target="_blank" rel="noopener noreferrer">wa.me/201119498527</a></span></div>
@@ -735,18 +752,20 @@ function syncCurrentUserFromDb(){
   updateUserBadge();
 }
 
-function renderUserLoginScreen(){
+function renderUserLoginScreen(autoPromptBio = false){
   ensureUsers();
   const box = document.getElementById('userLoginCards');
   if(!box) return;
   const users = db.users.filter(u => u.active !== false);
+  const bioUserId = getSavedBioUserId();
   if(!selectedLoginUserId || !users.some(u => u.id === selectedLoginUserId)){
-    selectedLoginUserId = users[0] ? users[0].id : '';
+    if(bioUserId && users.some(u => u.id === bioUserId)) selectedLoginUserId = bioUserId;
+    else selectedLoginUserId = users[0] ? users[0].id : '';
   }
   box.innerHTML = users.map(u => `
     <div class="user-card ${u.role==='manager'?'manager':''} ${u.id===selectedLoginUserId?'selected':''}" onclick="selectLoginUser('${u.id}')">
       <span class="uc-ico">${u.role==='manager'?'👑':'👤'}</span>
-      <span class="uc-name">${esc(u.name)}</span>
+      <span class="uc-name">${esc(u.name)}${bioUserId===u.id?' 👆':''}</span>
       <span class="uc-role">${esc(u.jobTitle || (u.role==='manager'?'مدير':'موظف'))}</span>
     </div>`).join('');
 
@@ -762,14 +781,27 @@ function renderUserLoginScreen(){
   }
   const err = document.getElementById('loginPinErr'); if(err) err.textContent = '';
   const inp = document.getElementById('loginPinInput'); if(inp){ inp.value = ''; }
+  refreshLoginBiometricUI(autoPromptBio);
 }
 function selectLoginUser(id){
   selectedLoginUserId = id;
-  renderUserLoginScreen();
+  renderUserLoginScreen(false);
   const inp = document.getElementById('loginPinInput');
   if(inp) setTimeout(()=>inp.focus(), 30);
 }
-function submitUserLogin(){
+function finishUserLogin(user){
+  currentUser = user;
+  const err = document.getElementById('loginPinErr'); if(err) err.textContent = '';
+  const inp = document.getElementById('loginPinInput'); if(inp) inp.value = '';
+  applySidebarPerms();
+  updateUserBadge();
+  const screen = document.getElementById('loginScreen');
+  if(screen) screen.hidden = true;
+  document.body.classList.remove('login-locked');
+  go(firstAllowedPage());
+  toast(`مرحبًا ${user.name} (${user.jobTitle || (user.role==='manager'?'مدير':'موظف')})`, 'ok', 2200);
+}
+async function submitUserLogin(){
   ensureUsers();
   const err = document.getElementById('loginPinErr');
   const inp = document.getElementById('loginPinInput');
@@ -782,16 +814,12 @@ function submitUserLogin(){
     if(inp){ inp.value = ''; inp.focus(); }
     return;
   }
-  currentUser = user;
-  if(err) err.textContent = '';
-  if(inp) inp.value = '';
-  applySidebarPerms();
-  updateUserBadge();
-  const screen = document.getElementById('loginScreen');
-  if(screen) screen.hidden = true;
-  document.body.classList.remove('login-locked');
-  go(firstAllowedPage());
-  toast(`مرحبًا ${user.name} (${user.jobTitle || (user.role==='manager'?'مدير':'موظف')})`, 'ok', 2200);
+  const bioCb = document.getElementById('loginEnableBio');
+  const bioWrap = document.getElementById('biometricEnableWrap');
+  if(bioWrap && !bioWrap.hidden && bioCb && bioCb.checked && getSavedBioUserId() !== user.id){
+    try { await saveBiometricForUser(user, false); } catch {}
+  }
+  finishUserLogin(user);
 }
 function switchUser(){
   if((saleDraft && saleDraft.items && saleDraft.items.length) || (purchaseDraft && purchaseDraft.items && purchaseDraft.items.length)){
@@ -801,6 +829,184 @@ function switchUser(){
   saleDraft = null; purchaseDraft = null;
   updateUserBadge();
   exitSmartAccounts();
+}
+
+/* ---------------- BIOMETRIC / FINGERPRINT (ANDROID APK) ---------------- */
+const BIO_SERVER = 'eagleeye.app';
+const BIO_USER_KEY = 'eagleeye_biometric_user_v1';
+let __bioAutoPromptedOnce = false;
+let __bioBusy = false;
+
+function getBiometricPlugin(){
+  try {
+    const cap = window.Capacitor;
+    if(cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.NativeBiometric){
+      return cap.Plugins.NativeBiometric;
+    }
+  } catch {}
+  return null;
+}
+function getSavedBioUserId(){
+  try { return localStorage.getItem(BIO_USER_KEY) || ''; } catch { return ''; }
+}
+function setSavedBioUserId(id){
+  try {
+    if(id) localStorage.setItem(BIO_USER_KEY, id);
+    else localStorage.removeItem(BIO_USER_KEY);
+  } catch {}
+}
+async function isBiometricHardwareReady(){
+  const plugin = getBiometricPlugin();
+  if(!plugin) return false;
+  try {
+    const res = await plugin.isAvailable({ useFallback: false });
+    return !!(res && res.isAvailable);
+  } catch {
+    return false;
+  }
+}
+async function saveBiometricForUser(user, askVerify = true){
+  const plugin = getBiometricPlugin();
+  if(!plugin || !user) return false;
+  const ready = await isBiometricHardwareReady();
+  if(!ready){
+    if(askVerify) toast('البصمة غير مفعلة أو غير مدعومة على هذا الجهاز','warn',3500);
+    return false;
+  }
+  if(askVerify){
+    await plugin.verifyIdentity({
+      title: 'تفعيل البصمة — EagleEye',
+      subtitle: user.name,
+      description: 'المس مستشعر البصمة لتفعيل الدخول السريع لحسابك',
+      negativeButtonText: 'إلغاء',
+      maxAttempts: 3
+    });
+  }
+  await plugin.setCredentials({
+    server: BIO_SERVER,
+    username: user.id,
+    password: user.pinHash
+  });
+  setSavedBioUserId(user.id);
+  toast('تم تفعيل الدخول بالبصمة على هذا الجهاز','ok',2400);
+  return true;
+}
+async function clearBiometricEnrollment(silent = false){
+  const plugin = getBiometricPlugin();
+  setSavedBioUserId('');
+  if(plugin){
+    try { await plugin.deleteCredentials({ server: BIO_SERVER }); } catch {}
+  }
+  if(!silent) toast('تم إيقاف الدخول بالبصمة على هذا الجهاز','ok',2200);
+}
+async function refreshLoginBiometricUI(autoPrompt = false){
+  const btn = document.getElementById('btnBiometricLogin');
+  const wrap = document.getElementById('biometricEnableWrap');
+  if(!btn || !wrap) return;
+  btn.hidden = true;
+  wrap.hidden = true;
+
+  const ready = await isBiometricHardwareReady();
+  if(!ready) return;
+
+  ensureUsers();
+  const savedId = getSavedBioUserId();
+  const savedUser = savedId ? db.users.find(u => u.id === savedId && u.active !== false) : null;
+  if(savedUser){
+    btn.hidden = false;
+    btn.innerHTML = `<span>👆 الدخول بالبصمة (${esc(savedUser.name)})</span>`;
+    // إذا كان المستخدم يريد التبديل لحساب آخر أو تفعيل البصمة لحسابه الحالي
+    if(selectedLoginUserId && selectedLoginUserId !== savedId){
+      wrap.hidden = false;
+      const cb = document.getElementById('loginEnableBio');
+      if(cb) cb.checked = false;
+    }
+    if(autoPrompt && !__bioAutoPromptedOnce && !currentUser){
+      __bioAutoPromptedOnce = true;
+      setTimeout(() => { if(!currentUser) loginWithBiometric(true); }, 400);
+    }
+  } else {
+    wrap.hidden = false;
+    const cb = document.getElementById('loginEnableBio');
+    if(cb) cb.checked = true;
+  }
+}
+async function loginWithBiometric(isAuto = false){
+  if(__bioBusy || currentUser) return;
+  const plugin = getBiometricPlugin();
+  if(!plugin) return;
+  const err = document.getElementById('loginPinErr');
+  const savedId = getSavedBioUserId();
+  ensureUsers();
+  const savedUser = savedId ? db.users.find(u => u.id === savedId && u.active !== false) : null;
+  if(!savedUser){
+    await clearBiometricEnrollment(true);
+    refreshLoginBiometricUI(false);
+    return;
+  }
+  __bioBusy = true;
+  try {
+    await plugin.verifyIdentity({
+      title: 'تسجيل دخول EagleEye',
+      subtitle: `${savedUser.name} — ${savedUser.jobTitle || (savedUser.role==='manager'?'مدير':'موظف')}`,
+      description: 'المس مستشعر البصمة للدخول السريع',
+      negativeButtonText: 'استخدام الرقم السري',
+      maxAttempts: 3
+    });
+    const creds = await plugin.getCredentials({ server: BIO_SERVER });
+    ensureUsers();
+    const user = db.users.find(u => u.id === creds.username && u.active !== false);
+    if(!user || !user.pinHash || user.pinHash !== creds.password){
+      await clearBiometricEnrollment(true);
+      if(err) err.textContent = 'تم تغيير الرقم السري أو إيقاف الحساب — ادخل بالرقم السري وأعد تفعيل البصمة';
+      refreshLoginBiometricUI(false);
+      return;
+    }
+    finishUserLogin(user);
+  } catch (e) {
+    if(!isAuto && err){
+      err.textContent = 'تم إلغاء البصمة — يمكنك المحاولة مجددًا أو كتابة الرقم السري';
+    }
+  } finally {
+    __bioBusy = false;
+  }
+}
+async function toggleBiometricFromSettings(){
+  if(!currentUser) return;
+  const savedId = getSavedBioUserId();
+  if(savedId === currentUser.id){
+    await clearBiometricEnrollment(false);
+    render();
+    return;
+  }
+  try {
+    const ok = await saveBiometricForUser(currentUser, true);
+    if(ok) render();
+  } catch {
+    toast('تعذر تفعيل البصمة أو تم الإلغاء','warn',2800);
+  }
+}
+function renderBiometricSettingsCard(){
+  if(!getBiometricPlugin()) return '';
+  const savedId = getSavedBioUserId();
+  const savedUser = savedId ? (db.users || []).find(u => u.id === savedId) : null;
+  const isMine = currentUser && savedId === currentUser.id;
+  return `
+  <div class="card" style="border-color:#bbf7d0">
+    <h3>👆 الدخول بالبصمة (هذا الهاتف)</h3>
+    <div class="alert ${isMine ? 'success' : 'info'}">
+      ${isMine
+        ? `البصمة <b>مفعّلة</b> حاليًا لحسابك (${esc(currentUser.name)}) على هذا الجهاز.`
+        : savedUser
+          ? `البصمة مفعّلة حاليًا لحساب <b>${esc(savedUser.name)}</b>. يمكنك نقلها لحسابك الحالي.`
+          : 'يمكنك تفعيل الدخول ببصمة الهاتف لفتح البرنامج مباشرة بدون كتابة الرقم السري في كل مرة.'}
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn ${isMine ? 'red' : 'green'}" onclick="toggleBiometricFromSettings()">
+        ${isMine ? 'إيقاف البصمة على هذا الجهاز' : '👆 تفعيل البصمة لحسابي الآن'}
+      </button>
+    </div>
+  </div>`;
 }
 
 /* ---------------- DATABASE ---------------- */
@@ -4683,6 +4889,8 @@ function renderSettings(){
     </div>
   </div>
 
+  ${renderBiometricSettingsCard()}
+
   ${renderUsersSettingsCard()}
 
   <div class="card">
@@ -4945,6 +5153,7 @@ function saveUser(id){
       existing.pinHash = hashPin(pin, existing.id);
       existing.isDefaultPin = false;
       if(existing.id === 'u_manager') db.settings.managerPin = pin;
+      if(getSavedBioUserId() === existing.id) clearBiometricEnrollment(true);
     }
     if(currentUser && currentUser.id === existing.id) currentUser = existing;
     toast('تم تحديث بيانات وصلاحيات الحساب','ok');
@@ -5922,7 +6131,7 @@ function init(){
     navigator.serviceWorker.register('./sw.js').catch(()=>{});
   }
   // تجهيز شاشة دخول المدير والموظفين
-  renderUserLoginScreen();
+  renderUserLoginScreen(true);
 }
 
 init();
@@ -6218,7 +6427,7 @@ init();
       if (overlay) overlay.remove();
       // عرض شاشة اختيار المدير أو الموظف وإدخال الرقم السري PIN
       if (typeof currentUser === "undefined" || !currentUser) {
-        if (typeof renderUserLoginScreen === "function") renderUserLoginScreen();
+        if (typeof renderUserLoginScreen === "function") renderUserLoginScreen(true);
         const screen = document.getElementById("loginScreen");
         if (screen) screen.hidden = false;
         document.body.classList.add("login-locked");

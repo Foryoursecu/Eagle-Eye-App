@@ -41,12 +41,20 @@ jobs:
           cp index.html manifest.json sw.js www/
           cp icons/*.png www/icons/
 
-      - name: Install Capacitor and add Android platform
+      - name: Install Capacitor, Biometric plugin, and add Android platform
         run: |
           npm init -y
-          npm install --no-audit --no-fund @capacitor/core@^6.2.0 @capacitor/cli@^6.2.0 @capacitor/android@^6.2.0
+          npm install --no-audit --no-fund @capacitor/core@^6.2.0 @capacitor/cli@^6.2.0 @capacitor/android@^6.2.0 @capgo/capacitor-native-biometric@6.0.4
           npx cap add android
           npx cap sync android
+          python3 -c "
+          p = 'android/app/src/main/AndroidManifest.xml'
+          txt = open(p, encoding='utf-8').read()
+          perm = '<uses-permission android:name=\"android.permission.USE_BIOMETRIC\" />'
+          if perm not in txt:
+            txt = txt.replace('<application', perm + '\n    <application', 1)
+            open(p, 'w', encoding='utf-8').write(txt)
+          "
 
       - name: Set EagleEye launcher icons
         run: |
