@@ -1,7 +1,8 @@
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, shell, ipcMain } = require('electron');
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -44,6 +45,73 @@ function startStaticServer(rootDir) {
   });
 }
 
+// Native Windows Print Dialog bridge (avoids Chromium "This app doesn't support print preview")
+ipcMain.handle('ee-print-html', async (event, payload) => {
+  const { title, html, mode } = payload || {};
+  const tmpFile = path.join(os.tmpdir(), `ee_print_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.html`);
+  let printWin = null;
+  let cleaned = false;
+
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    try { if (printWin && !printWin.isDestroyed()) printWin.destroy(); } catch {}
+    try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch {}
+  };
+
+  try {
+    fs.writeFileSync(tmpFile, String(html || ''), 'utf8');
+    printWin = new BrowserWindow({
+      show: false,
+      title: String(title || 'Print'),
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+        sandbox: true
+      }
+    });
+
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('print-load-timeout')), 15000);
+      printWin.webContents.once('did-finish-load', () => {
+        clearTimeout(timer);
+        setTimeout(resolve, 200);
+      });
+      printWin.webContents.once('did-fail-load', (_e, _code, desc) => {
+        clearTimeout(timer);
+        reject(new Error(desc || 'load-failed'));
+      });
+      printWin.loadFile(tmpFile).catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
+
+    const is58 = mode === 'receipt58';
+    const is80 = mode === 'receipt80';
+    const printOpts = {
+      silent: false,
+      printBackground: true,
+      margins: { marginType: (is58 || is80) ? 'none' : 'default' },
+      pageSize: is58 ? { width: 58000, height: 297000 }
+              : is80 ? { width: 80000, height: 297000 }
+              : 'A4'
+    };
+
+    const result = await new Promise((resolve) => {
+      printWin.webContents.print(printOpts, (success, failureReason) => {
+        if (success) resolve({ ok: true });
+        else resolve({ ok: false, reason: failureReason || 'cancelled' });
+      });
+    });
+    cleanup();
+    return result;
+  } catch (err) {
+    cleanup();
+    return { ok: false, reason: (err && err.message) || 'print-error' };
+  }
+});
+
 async function createWindow() {
   const rootDir = getWebRoot();
   const iconPath = path.join(rootDir, 'icons', 'icon.ico');
@@ -52,7 +120,6 @@ async function createWindow() {
   try {
     if (!server) server = await startStaticServer(rootDir);
   } catch (err) {
-    // If another instance already bound the port, reuse localhost origin
     console.warn('Static server fallback:', err.message);
   }
 
@@ -66,7 +133,8 @@ async function createWindow() {
     autoHideMenuBar: true,
     webPreferences: {
       nodeIntegration: false,
-      contextIsolation: true
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js')
     }
   });
 

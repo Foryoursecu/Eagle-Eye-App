@@ -1,6 +1,6 @@
 {
   "name": "eagleeye-desktop",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "EagleEye - نظام إدارة الحسابات والمبيعات (نسخة سطح المكتب)",
   "main": "main.js",
   "scripts": {
@@ -16,6 +16,7 @@
     "productName": "EagleEye",
     "files": [
       "main.js",
+      "preload.js",
       "www/**/*"
     ],
     "win": {
