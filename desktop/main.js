@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
 const http = require('http');
 const path = require('path');
 const fs = require('fs');
@@ -109,6 +109,67 @@ ipcMain.handle('ee-print-html', async (event, payload) => {
   } catch (err) {
     cleanup();
     return { ok: false, reason: (err && err.message) || 'print-error' };
+  }
+});
+
+// Direct native PDF export via Electron printToPDF + Save Dialog
+ipcMain.handle('ee-save-pdf', async (event, payload) => {
+  const { title, html, mode } = payload || {};
+  const tmpFile = path.join(os.tmpdir(), `ee_pdf_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.html`);
+  let printWin = null;
+  let cleaned = false;
+
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    try { if (printWin && !printWin.isDestroyed()) printWin.destroy(); } catch {}
+    try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch {}
+  };
+
+  try {
+    const safeName = String(title || 'invoice').replace(/[<>:"/\\|?*\x00-\x1f]+/g, '_').trim() || 'invoice';
+    const parentWin = BrowserWindow.fromWebContents(event.sender) || undefined;
+    const { canceled, filePath } = await dialog.showSaveDialog(parentWin, {
+      title: 'حفظ الفاتورة كملف PDF',
+      defaultPath: safeName.endsWith('.pdf') ? safeName : `${safeName}.pdf`,
+      filters: [{ name: 'PDF Documents', extensions: ['pdf'] }]
+    });
+    if (canceled || !filePath) return { ok: false, reason: 'cancelled' };
+
+    fs.writeFileSync(tmpFile, String(html || ''), 'utf8');
+    printWin = new BrowserWindow({
+      show: false,
+      webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true }
+    });
+
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('pdf-load-timeout')), 15000);
+      printWin.webContents.once('did-finish-load', () => {
+        clearTimeout(timer);
+        setTimeout(resolve, 220);
+      });
+      printWin.webContents.once('did-fail-load', (_e, _code, desc) => {
+        clearTimeout(timer);
+        reject(new Error(desc || 'load-failed'));
+      });
+      printWin.loadFile(tmpFile).catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
+
+    const pdfData = await printWin.webContents.printToPDF({
+      printBackground: true,
+      pageSize: 'A4',
+      preferCSSPageSize: true
+    });
+    fs.writeFileSync(filePath, pdfData);
+    cleanup();
+    try { await shell.openPath(filePath); } catch {}
+    return { ok: true, filePath };
+  } catch (err) {
+    cleanup();
+    return { ok: false, reason: (err && err.message) || 'pdf-error' };
   }
 });
 

@@ -5,5 +5,10 @@ contextBridge.exposeInMainWorld('EagleEyeDesktopPrinter', {
     title: String(title || 'Print'),
     html: String(html || ''),
     mode: String(mode || 'a4')
+  }),
+  savePdf: (title, html, mode) => ipcRenderer.invoke('ee-save-pdf', {
+    title: String(title || 'Invoice'),
+    html: String(html || ''),
+    mode: String(mode || 'a4')
   })
 });
