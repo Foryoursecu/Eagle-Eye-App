@@ -1,6 +1,6 @@
 {
   "name": "eagleeye-desktop",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "EagleEye - نظام إدارة الحسابات والمبيعات (نسخة سطح المكتب)",
   "main": "main.js",
   "scripts": {
@@ -23,11 +23,15 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         },
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },

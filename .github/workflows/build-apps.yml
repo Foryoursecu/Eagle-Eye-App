@@ -55,6 +55,81 @@ jobs:
             txt = txt.replace('<application', perm + '\n    <application', 1)
             open(p, 'w', encoding='utf-8').write(txt)
           "
+          python3 - <<'PY'
+          import glob, os
+          matches = glob.glob('android/app/src/main/java/**/MainActivity.java', recursive=True)
+          assert matches, 'MainActivity.java not found!'
+          path = matches[0]
+          pkg_line = [l for l in open(path, encoding='utf-8').read().splitlines() if l.strip().startswith('package ')][0]
+          java_src = f"""{pkg_line}
+
+          import android.content.Context;
+          import android.os.Bundle;
+          import android.print.PrintAttributes;
+          import android.print.PrintDocumentAdapter;
+          import android.print.PrintManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {{
+              private WebView printWebView;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {{
+                  super.onCreate(savedInstanceState);
+                  if (this.bridge != null && this.bridge.getWebView() != null) {{
+                      this.bridge.getWebView().addJavascriptInterface(new EagleEyePrintBridge(this), "EagleEyePrinter");
+                  }}
+              }}
+
+              private class EagleEyePrintBridge {{
+                  private final Context ctx;
+                  EagleEyePrintBridge(Context ctx) {{ this.ctx = ctx; }}
+
+                  @JavascriptInterface
+                  public void printHtml(final String jobName, final String html, final String mode) {{
+                      runOnUiThread(() -> {{
+                          WebView wv = new WebView(ctx);
+                          WebSettings ws = wv.getSettings();
+                          ws.setJavaScriptEnabled(true);
+                          ws.setDomStorageEnabled(true);
+                          ws.setLoadWithOverviewMode(true);
+                          ws.setUseWideViewPort(false);
+                          wv.setWebViewClient(new WebViewClient() {{
+                              @Override
+                              public void onPageFinished(WebView view, String url) {{
+                                  PrintManager pm = (PrintManager) ctx.getSystemService(Context.PRINT_SERVICE);
+                                  if (pm == null) return;
+                                  String safeName = (jobName == null || jobName.trim().isEmpty()) ? "EagleEye Document" : jobName.trim();
+                                  PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(safeName);
+                                  PrintAttributes.Builder ab = new PrintAttributes.Builder();
+                                  if ("receipt58".equals(mode)) {{
+                                      ab.setMediaSize(new PrintAttributes.MediaSize("EE_ROLL_58", "Thermal 58mm", 2283, 11811));
+                                      ab.setMinMargins(PrintAttributes.Margins.NO_MARGINS);
+                                  }} else if ("receipt80".equals(mode)) {{
+                                      ab.setMediaSize(new PrintAttributes.MediaSize("EE_ROLL_80", "Thermal 80mm", 3150, 11811));
+                                      ab.setMinMargins(PrintAttributes.Margins.NO_MARGINS);
+                                  }} else {{
+                                      ab.setMediaSize(PrintAttributes.MediaSize.ISO_A4);
+                                  }}
+                                  pm.print(safeName, adapter, ab.build());
+                              }}
+                          }});
+                          printWebView = wv;
+                          wv.loadDataWithBaseURL("https://localhost/", html != null ? html : "", "text/html", "UTF-8", null);
+                      }});
+                  }}
+              }}
+          }}
+          """
+          # Dedent 10 spaces from f-string body
+          lines = [l[10:] if l.startswith('          ') else l for l in java_src.splitlines()]
+          open(path, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
+          print('Patched native Android print bridge in:', path)
+          PY
 
       - name: Set EagleEye launcher icons
         run: |
