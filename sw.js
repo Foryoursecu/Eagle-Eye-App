@@ -1,8 +1,9 @@
-const CACHE_NAME = 'eagleeye-pwa-v1.8.1';
+const CACHE_NAME = 'eagleeye-pwa-v1.9.0';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
+  './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png'
