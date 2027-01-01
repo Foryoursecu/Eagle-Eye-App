@@ -12,3 +12,19 @@ contextBridge.exposeInMainWorld('EagleEyeDesktopPrinter', {
     mode: String(mode || 'a4')
   })
 });
+
+contextBridge.exposeInMainWorld('EagleEyeUpdater', {
+  platform: process.platform,
+  isAppImage: !!process.env.APPIMAGE,
+  installUpdate: (url, kind) => ipcRenderer.invoke('ee-install-update', {
+    url: String(url || ''),
+    kind: String(kind || '')
+  }),
+  onProgress: (cb) => {
+    if (typeof cb !== 'function') return () => {};
+    const listener = (_e, data) => cb(data);
+    ipcRenderer.on('ee-update-progress', listener);
+    return () => ipcRenderer.removeListener('ee-update-progress', listener);
+  },
+  relaunch: () => ipcRenderer.invoke('ee-relaunch')
+});

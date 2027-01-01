@@ -1,5 +1,7 @@
 const { app, BrowserWindow, shell, ipcMain, dialog } = require('electron');
 const http = require('http');
+const https = require('https');
+const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -44,6 +46,116 @@ function startStaticServer(rootDir) {
     srv.listen(PORT, '127.0.0.1', () => resolve(srv));
   });
 }
+
+// Strict allowlist downloader (follows GitHub HTTPS release redirects only)
+const ALLOWED_UPDATE_PREFIX = 'https://github.com/Foryoursecu/Eagle-Eye-App/releases/download/';
+function downloadUpdateFile(urlStr, destPath, onProgress, hops = 0) {
+  return new Promise((resolve, reject) => {
+    if (hops > 6) return reject(new Error('too-many-redirects'));
+    if (!urlStr.startsWith('https://')) return reject(new Error('insecure-url'));
+    const u = new URL(urlStr);
+    const allowedHost = u.hostname === 'github.com'
+      || u.hostname.endsWith('.githubusercontent.com');
+    if (!allowedHost) return reject(new Error('disallowed-host'));
+    https.get(urlStr, { headers: { 'User-Agent': 'EagleEye-Updater' } }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.resume();
+        const nextUrl = new URL(res.headers.location, urlStr).toString();
+        return downloadUpdateFile(nextUrl, destPath, onProgress, hops + 1).then(resolve, reject);
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        return reject(new Error('HTTP ' + res.statusCode));
+      }
+      const total = Number(res.headers['content-length']) || 0;
+      let done = 0;
+      let lastPct = -1;
+      const out = fs.createWriteStream(destPath);
+      res.on('data', (chunk) => {
+        done += chunk.length;
+        if (total > 0) {
+          const pct = Math.min(100, Math.floor((done / total) * 100));
+          if (pct !== lastPct) { lastPct = pct; onProgress && onProgress({ phase: 'download', pct, done, total }); }
+        } else if (done - lastPct > 512 * 1024) {
+          lastPct = done;
+          onProgress && onProgress({ phase: 'download', pct: -1, done, total: 0 });
+        }
+      });
+      res.pipe(out);
+      out.on('finish', () => out.close(() => resolve(destPath)));
+      out.on('error', (err) => { try { fs.unlinkSync(destPath); } catch {} reject(err); });
+      res.on('error', (err) => { try { fs.unlinkSync(destPath); } catch {} reject(err); });
+    }).on('error', reject);
+  });
+}
+
+ipcMain.handle('ee-relaunch', () => {
+  app.relaunch();
+  app.exit(0);
+  return { ok: true };
+});
+
+ipcMain.handle('ee-install-update', async (event, payload) => {
+  const { url, kind } = payload || {};
+  if (!url || !String(url).startsWith(ALLOWED_UPDATE_PREFIX)) {
+    return { ok: false, reason: 'رابط تحديث غير موثوق' };
+  }
+  const sender = event.sender;
+  const emit = (d) => { try { if (!sender.isDestroyed()) sender.send('ee-update-progress', d); } catch {} };
+
+  const ext = kind === 'deb' ? '.deb' : kind === 'appimage' ? '.AppImage' : kind === 'win' ? '.exe' : '';
+  if (!ext) return { ok: false, reason: 'نوع ملف تحديث غير مدعوم' };
+  const tmpPath = path.join(os.tmpdir(), `EagleEye-Update-${Date.now()}${ext}`);
+
+  try {
+    emit({ phase: 'download', pct: 0, done: 0, total: 0 });
+    await downloadUpdateFile(url, tmpPath, emit);
+
+    if (process.platform === 'linux' && kind === 'deb') {
+      emit({ phase: 'install', pct: 100 });
+      const code = await new Promise((resolve) => {
+        const child = spawn('pkexec', ['apt-get', 'install', '-y', '--reinstall', tmpPath], { stdio: 'ignore' });
+        child.on('error', () => resolve(-1));
+        child.on('exit', (c) => resolve(c == null ? -1 : c));
+      });
+      try { fs.unlinkSync(tmpPath); } catch {}
+      if (code === 0) {
+        emit({ phase: 'done', pct: 100 });
+        setTimeout(() => { app.relaunch(); app.exit(0); }, 700);
+        return { ok: true, relaunching: true };
+      }
+      return { ok: false, reason: code === 126 || code === 127 ? 'تم إلغاء صلاحية التثبيت' : 'تعذر تثبيت الحزمة — جرّب أمر Terminal' };
+    }
+
+    if (process.platform === 'linux' && kind === 'appimage' && process.env.APPIMAGE) {
+      emit({ phase: 'install', pct: 100 });
+      const target = process.env.APPIMAGE;
+      const stage = target + '.new';
+      fs.copyFileSync(tmpPath, stage);
+      fs.chmodSync(stage, 0o755);
+      fs.renameSync(stage, target);
+      try { fs.unlinkSync(tmpPath); } catch {}
+      emit({ phase: 'done', pct: 100 });
+      setTimeout(() => { app.relaunch({ execPath: target }); app.exit(0); }, 600);
+      return { ok: true, relaunching: true };
+    }
+
+    if (process.platform === 'win32' && kind === 'win') {
+      emit({ phase: 'install', pct: 100 });
+      const openErr = await shell.openPath(tmpPath);
+      if (openErr) return { ok: false, reason: openErr };
+      emit({ phase: 'done', pct: 100 });
+      setTimeout(() => app.exit(0), 1000);
+      return { ok: true, relaunching: false, launchedInstaller: true };
+    }
+
+    try { await shell.openPath(tmpPath); } catch {}
+    return { ok: true, relaunching: false, filePath: tmpPath };
+  } catch (err) {
+    try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch {}
+    return { ok: false, reason: (err && err.message) || 'update-error' };
+  }
+});
 
 // Native Windows Print Dialog bridge (avoids Chromium "This app doesn't support print preview")
 ipcMain.handle('ee-print-html', async (event, payload) => {
