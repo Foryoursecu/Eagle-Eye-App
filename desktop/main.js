@@ -19,6 +19,13 @@ const MIME = {
 const PORT = 45789;
 let server = null;
 
+// Enable native Wayland IME on Ubuntu/GNOME so tablet on-screen keyboard pops up automatically
+if (process.platform === 'linux') {
+  app.commandLine.appendSwitch('ozone-platform-hint', 'auto');
+  app.commandLine.appendSwitch('enable-wayland-ime');
+  app.commandLine.appendSwitch('wayland-text-input-version', '3');
+}
+
 function getWebRoot() {
   const bundled = path.join(__dirname, 'www');
   return fs.existsSync(path.join(bundled, 'index.html')) ? bundled : path.join(__dirname, '..');
