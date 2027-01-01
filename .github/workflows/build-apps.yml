@@ -200,9 +200,41 @@ jobs:
             desktop/dist/EagleEye-Setup.exe
             desktop/dist/EagleEye-Portable.exe
 
+  build-linux:
+    name: Build Ubuntu Linux (.deb & .AppImage)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Prepare web assets for desktop
+        run: |
+          mkdir -p desktop/www/icons
+          cp index.html manifest.json sw.js desktop/www/
+          cp icons/* desktop/www/icons/
+
+      - name: Install dependencies and build Linux packages
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run build:linux
+
+      - name: Upload Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: EagleEye-Ubuntu-Linux
+          path: |
+            desktop/dist/EagleEye-Ubuntu.deb
+            desktop/dist/EagleEye-Ubuntu.AppImage
+
   publish-release:
     name: Publish Latest Release
-    needs: [build-android, build-windows]
+    needs: [build-android, build-windows, build-linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -220,6 +252,12 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: EagleEye-Windows-EXE
+          path: release-files
+
+      - name: Download Ubuntu Linux packages
+        uses: actions/download-artifact@v4
+        with:
+          name: EagleEye-Ubuntu-Linux
           path: release-files
 
       - name: List release files
@@ -249,6 +287,8 @@ jobs:
             - **تاريخ التحديث:** `${{ steps.appmeta.outputs.updated }}`
 
             ### روابط التحميل:
+            - **Ubuntu / Linux (تثبيت — موصى به):** `EagleEye-Ubuntu.deb`
+            - **Ubuntu / Linux (محمول بدون تثبيت):** `EagleEye-Ubuntu.AppImage`
             - **Android:** `EagleEye.apk` (تثبيت مباشر على الموبايل)
             - **Windows (مثبّت):** `EagleEye-Setup.exe`
             - **Windows (محمول بدون تثبيت):** `EagleEye-Portable.exe`
@@ -258,3 +298,5 @@ jobs:
             release-files/EagleEye.apk
             release-files/EagleEye-Setup.exe
             release-files/EagleEye-Portable.exe
+            release-files/EagleEye-Ubuntu.deb
+            release-files/EagleEye-Ubuntu.AppImage

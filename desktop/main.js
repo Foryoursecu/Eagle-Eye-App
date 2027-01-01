@@ -175,7 +175,8 @@ ipcMain.handle('ee-save-pdf', async (event, payload) => {
 
 async function createWindow() {
   const rootDir = getWebRoot();
-  const iconPath = path.join(rootDir, 'icons', 'icon.ico');
+  const iconFile = process.platform === 'win32' ? 'icon.ico' : 'icon-512.png';
+  const iconPath = path.join(rootDir, 'icons', iconFile);
   const appOrigin = `http://localhost:${PORT}`;
 
   try {
