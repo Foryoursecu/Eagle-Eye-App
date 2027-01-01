@@ -1,6 +1,6 @@
 {
   "name": "eagleeye-desktop",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "description": "EagleEye - نظام إدارة الحسابات والمبيعات (نسخة سطح المكتب)",
   "author": "EagleEye Team <support@eagleeye.app>",
   "homepage": "https://foryoursecu.github.io/Eagle-Eye-App/",
@@ -71,7 +71,8 @@
       ]
     },
     "deb": {
-      "artifactName": "EagleEye-Ubuntu.deb"
+      "artifactName": "EagleEye-Ubuntu.deb",
+      "afterInstall": "build/afterInstall.sh"
     },
     "appImage": {
       "artifactName": "EagleEye-Ubuntu.AppImage"

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'eagleeye-pwa-v1.10.0';
+const CACHE_NAME = 'eagleeye-pwa-v1.10.1';
 const APP_SHELL = [
   './',
   './index.html',
