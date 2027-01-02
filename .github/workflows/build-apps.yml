@@ -47,14 +47,33 @@ jobs:
           npm install --no-audit --no-fund @capacitor/core@^6.2.0 @capacitor/cli@^6.2.0 @capacitor/android@^6.2.0 @capgo/capacitor-native-biometric@6.0.4
           npx cap add android
           npx cap sync android
-          python3 -c "
-          p = 'android/app/src/main/AndroidManifest.xml'
-          txt = open(p, encoding='utf-8').read()
-          perm = '<uses-permission android:name=\"android.permission.USE_BIOMETRIC\" />'
-          if perm not in txt:
-            txt = txt.replace('<application', perm + '\n    <application', 1)
-            open(p, 'w', encoding='utf-8').write(txt)
-          "
+          python3 - <<'PY'
+          import os
+          mp = 'android/app/src/main/AndroidManifest.xml'
+          txt = open(mp, encoding='utf-8').read()
+          for perm in [
+              '<uses-permission android:name="android.permission.USE_BIOMETRIC" />',
+              '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
+          ]:
+              if perm not in txt:
+                  txt = txt.replace('<application', perm + '\n    <application', 1)
+          open(mp, 'w', encoding='utf-8').write(txt)
+
+          fp = 'android/app/src/main/res/xml/file_paths.xml'
+          os.makedirs(os.path.dirname(fp), exist_ok=True)
+          entry = '    <cache-path name="apk_updates" path="updates/" />'
+          if os.path.exists(fp):
+              ftxt = open(fp, encoding='utf-8').read()
+              if 'path="updates/"' not in ftxt:
+                  ftxt = ftxt.replace('</paths>', entry + '\n</paths>', 1)
+                  open(fp, 'w', encoding='utf-8').write(ftxt)
+          else:
+              open(fp, 'w', encoding='utf-8').write(
+                  '<?xml version="1.0" encoding="utf-8"?>\n<paths xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                  + entry + '\n</paths>\n'
+              )
+          print('Updated AndroidManifest.xml and file_paths.xml for native APK updates')
+          PY
           python3 - <<'PY'
           import glob, os
           matches = glob.glob('android/app/src/main/java/**/MainActivity.java', recursive=True)
@@ -64,24 +83,243 @@ jobs:
           java_src = f"""{pkg_line}
 
           import android.content.Context;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Build;
           import android.os.Bundle;
           import android.print.PrintAttributes;
           import android.print.PrintDocumentAdapter;
           import android.print.PrintManager;
+          import android.provider.Settings;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+          import androidx.core.content.FileProvider;
           import com.getcapacitor.BridgeActivity;
+          import java.io.BufferedInputStream;
+          import java.io.File;
+          import java.io.FileInputStream;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.util.Locale;
+          import org.json.JSONObject;
 
           public class MainActivity extends BridgeActivity {{
               private WebView printWebView;
+              private EagleEyeApkUpdaterBridge apkUpdater;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {{
                   super.onCreate(savedInstanceState);
                   if (this.bridge != null && this.bridge.getWebView() != null) {{
+                      this.apkUpdater = new EagleEyeApkUpdaterBridge(this, this.bridge.getWebView());
                       this.bridge.getWebView().addJavascriptInterface(new EagleEyePrintBridge(this), "EagleEyePrinter");
+                      this.bridge.getWebView().addJavascriptInterface(this.apkUpdater, "EagleEyeApkUpdater");
+                  }}
+              }}
+
+              @Override
+              public void onResume() {{
+                  super.onResume();
+                  if (this.apkUpdater != null) {{
+                      this.apkUpdater.tryResumePendingInstall();
+                  }}
+              }}
+
+              private class EagleEyeApkUpdaterBridge {{
+                  private final Context ctx;
+                  private final WebView webView;
+                  private volatile boolean updating = false;
+                  private volatile boolean pendingInstall = false;
+                  private volatile File pendingApkFile = null;
+
+                  EagleEyeApkUpdaterBridge(Context ctx, WebView webView) {{
+                      this.ctx = ctx;
+                      this.webView = webView;
+                  }}
+
+                  private boolean isAllowedHttpsUrl(String raw) {{
+                      try {{
+                          URL u = new URL(raw);
+                          if (!"https".equalsIgnoreCase(u.getProtocol())) return false;
+                          String host = u.getHost() == null ? "" : u.getHost().toLowerCase(Locale.ROOT);
+                          return host.equals("github.com")
+                              || host.endsWith(".githubusercontent.com")
+                              || host.endsWith(".run.app")
+                              || host.endsWith(".web.app")
+                              || host.endsWith(".firebaseapp.com");
+                      }} catch (Exception e) {{
+                          return false;
+                      }}
+                  }}
+
+                  private void emit(final String phase, final int pct, final long done, final long total, final String message) {{
+                      runOnUiThread(() -> {{
+                          try {{
+                              JSONObject obj = new JSONObject();
+                              obj.put("phase", phase);
+                              obj.put("pct", pct);
+                              obj.put("done", done);
+                              obj.put("total", total);
+                              if (message != null && !message.isEmpty()) {{
+                                  obj.put("message", message);
+                                  obj.put("reason", message);
+                              }}
+                              String js = "window.__onAndroidApkUpdate && window.__onAndroidApkUpdate(" + obj.toString() + ");";
+                              webView.evaluateJavascript(js, null);
+                          }} catch (Exception ignored) {{}}
+                      }});
+                  }}
+
+                  private boolean hasValidZipHeader(File f) {{
+                      if (f == null || !f.exists() || f.length() < 102400) return false;
+                      try (FileInputStream fis = new FileInputStream(f)) {{
+                          int b0 = fis.read();
+                          int b1 = fis.read();
+                          return b0 == 0x50 && b1 == 0x4B;
+                      }} catch (Exception e) {{
+                          return false;
+                      }}
+                  }}
+
+                  private void launchInstaller(File apkFile) {{
+                      try {{
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ctx.getPackageManager().canRequestPackageInstalls()) {{
+                              pendingApkFile = apkFile;
+                              pendingInstall = true;
+                              emit("permission", 100, apkFile.length(), apkFile.length(),
+                                  "اسمح للتطبيق بتثبيت التحديثات من الإعدادات ثم ارجع تلقائيًا");
+                              Intent permIntent = new Intent(
+                                  Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                  Uri.parse("package:" + ctx.getPackageName())
+                              );
+                              permIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                              ctx.startActivity(permIntent);
+                              return;
+                          }}
+                          pendingInstall = false;
+                          Uri apkUri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", apkFile);
+                          Intent intent = new Intent(Intent.ACTION_VIEW);
+                          intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                          intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                          emit("install", 100, apkFile.length(), apkFile.length(),
+                              "جاري فتح نافذة التحديث — اضغط «تحديث» للتأكيد");
+                          ctx.startActivity(intent);
+                      }} catch (Exception e) {{
+                          emit("error", -1, 0, 0, "تعذر فتح مثبّت التحديث: " + e.getMessage());
+                      }}
+                  }}
+
+                  void tryResumePendingInstall() {{
+                      if (!pendingInstall || pendingApkFile == null || !pendingApkFile.exists()) return;
+                      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ctx.getPackageManager().canRequestPackageInstalls()) {{
+                          final File f = pendingApkFile;
+                          runOnUiThread(() -> launchInstaller(f));
+                      }}
+                  }}
+
+                  @JavascriptInterface
+                  public boolean isAvailable() {{ return true; }}
+
+                  @JavascriptInterface
+                  public boolean isUpdating() {{ return updating; }}
+
+                  @JavascriptInterface
+                  public void installPending() {{
+                      if (pendingApkFile != null && pendingApkFile.exists()) {{
+                          final File f = pendingApkFile;
+                          runOnUiThread(() -> launchInstaller(f));
+                      }}
+                  }}
+
+                  @JavascriptInterface
+                  public void downloadAndInstall(final String rawUrl) {{
+                      if (updating) return;
+                      if (rawUrl == null || !isAllowedHttpsUrl(rawUrl.trim())) {{
+                          emit("error", -1, 0, 0, "رابط التحديث غير مسموح أو غير آمن");
+                          return;
+                      }}
+                      updating = true;
+                      pendingInstall = false;
+                      final String startUrl = rawUrl.trim();
+                      new Thread(() -> {{
+                          HttpURLConnection conn = null;
+                          File outFile = null;
+                          try {{
+                              String curUrl = startUrl;
+                              int code = -1;
+                              for (int hop = 0; hop < 8; hop++) {{
+                                  if (!isAllowedHttpsUrl(curUrl)) {{
+                                      throw new SecurityException("تم حظر تحويل إلى رابط غير موثوق");
+                                  }}
+                                  conn = (HttpURLConnection) new URL(curUrl).openConnection();
+                                  conn.setInstanceFollowRedirects(false);
+                                  conn.setConnectTimeout(20000);
+                                  conn.setReadTimeout(45000);
+                                  conn.setRequestProperty("User-Agent", "EagleEye-Android-Updater/1.0");
+                                  code = conn.getResponseCode();
+                                  if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {{
+                                      String loc = conn.getHeaderField("Location");
+                                      conn.disconnect();
+                                      if (loc == null || loc.isEmpty()) throw new Exception("تحويل بدون رابط");
+                                      curUrl = new URL(new URL(curUrl), loc).toString();
+                                      continue;
+                                  }}
+                                  break;
+                              }}
+                              if (code != HttpURLConnection.HTTP_OK) {{
+                                  throw new Exception("فشل التحميل (HTTP " + code + ")");
+                              }}
+
+                              File dir = new File(ctx.getCacheDir(), "updates");
+                              if (!dir.exists() && !dir.mkdirs()) {{
+                                  throw new Exception("تعذر إنشاء مجلد التحميل المؤقت");
+                              }}
+                              outFile = new File(dir, "update.apk");
+                              if (outFile.exists()) outFile.delete();
+
+                              long total = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N ? conn.getContentLengthLong() : conn.getContentLength();
+                              long done = 0;
+                              int lastPct = -2;
+                              long lastEmitMs = 0;
+                              emit("download", total > 0 ? 0 : -1, 0, total, "جاري تحميل التحديث... 0%");
+
+                              try (InputStream is = new BufferedInputStream(conn.getInputStream());
+                                   FileOutputStream fos = new FileOutputStream(outFile)) {{
+                                  byte[] buf = new byte[16384];
+                                  int n;
+                                  while ((n = is.read(buf)) != -1) {{
+                                      fos.write(buf, 0, n);
+                                      done += n;
+                                      int pct = total > 0 ? (int) Math.min(100, (done * 100L) / total) : -1;
+                                      long now = System.currentTimeMillis();
+                                      if (pct != lastPct || now - lastEmitMs >= 250) {{
+                                          lastPct = pct;
+                                          lastEmitMs = now;
+                                          emit("download", pct, done, total, "");
+                                      }}
+                                  }}
+                                  fos.flush();
+                              }}
+
+                              if (!hasValidZipHeader(outFile)) {{
+                                  outFile.delete();
+                                  throw new Exception("الملف الذي تم تحميله ليس APK صالحًا");
+                              }}
+
+                              final File readyFile = outFile;
+                              runOnUiThread(() -> launchInstaller(readyFile));
+                          }} catch (Exception e) {{
+                              if (outFile != null && outFile.exists()) outFile.delete();
+                              emit("error", -1, 0, 0, "تعذر تحميل التحديث: " + e.getMessage());
+                          }} finally {{
+                              if (conn != null) conn.disconnect();
+                              updating = false;
+                          }}
+                      }}).start();
                   }}
               }}
 
@@ -128,7 +366,7 @@ jobs:
           # Dedent 10 spaces from f-string body
           lines = [l[10:] if l.startswith('          ') else l for l in java_src.splitlines()]
           open(path, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
-          print('Patched native Android print bridge in:', path)
+          print('Patched native Android print & APK updater bridges in:', path)
           PY
 
       - name: Set EagleEye launcher icons
